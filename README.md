@@ -1,61 +1,81 @@
 # AirKeys
 
-### Your laptop keyboard. A wireless keyboard for your other devices.
+<div align="center">
 
-AirKeys turns a Windows laptop into a **Bluetooth Low Energy (BLE) HID keyboard**. It captures supported keystrokes from your laptop and forwards them to a compatible phone, tablet, or other BLE HID host—without a separate physical keyboard.
+### One keyboard. More ways to connect.
 
-Built with Python and Windows Bluetooth APIs, AirKeys combines a BLE HID-over-GATT service with a lightweight command-line controller.
+**Turn your Windows laptop into a wireless Bluetooth keyboard for your other devices.**
 
-> **Project status — experimental:** The source code and automated tests are available. Real-world discovery, pairing, GATT subscription, keyboard delivery, and reconnection depend on the Windows Bluetooth adapter, its driver, and the receiving device. Compatibility is not certified across devices.
+AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Energy (BLE) HID keyboard input—so you can type on a compatible phone, tablet, or other host without reaching for another keyboard.
+
+*Your laptop already has a keyboard. AirKeys gives it somewhere else to go.*
+
+</div>
 
 ---
 
-## What you can do
+> <strong>Project status: Experimental</strong> — AirKeys is an actively developed project. Real-world discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Windows Bluetooth adapter, its driver, and the receiving device. Compatibility is not certified across devices.
 
-- **Use your laptop as a wireless keyboard** — send supported keystrokes to a paired BLE HID host.
-- **Send shortcuts** — trigger combinations such as `Ctrl+C`, `Ctrl+V`, and `Alt+Tab`.
-- **Type text remotely** — send custom text or clipboard contents.
-- **Pause forwarding instantly** — use `F12` to mute or resume keyboard forwarding.
-- **Control the service from the command line** — start, stop, restart, inspect status, check Bluetooth capability, and view logs.
+## ✨ What AirKeys brings to the table
 
-AirKeys is designed around the existing Windows Bluetooth stack. It does not implement Bluetooth Classic HID.
+| Capability | What it means |
+|---|---|
+| **Wireless keyboard** | Forward supported laptop keystrokes to a compatible BLE HID host. |
+| **Keyboard shortcuts** | Send combinations such as `Ctrl+C`, `Ctrl+V`, and `Alt+Tab`. |
+| **Text sending** | Send custom text or clipboard contents to the connected device. |
+| **Instant pause / resume** | Press `F12` to mute or resume forwarding. |
+| **Command-line control** | Start, stop, restart, inspect status, check Bluetooth capability, and view logs. |
 
-## How it works
+AirKeys uses the Windows Bluetooth stack and a BLE HID-over-GATT (HOGP) service. It does not implement Bluetooth Classic HID.
+
+## 💡 The idea behind AirKeys
+
+AirKeys was inspired by **[BT Remote by Atharok](https://gitlab.com/Atharok/BtRemote)**, an open-source Android application that turns a smartphone into a Bluetooth remote for Android TV, including keyboard and mouse input.
+
+That project sparked an interesting question:
+
+**What if the direction were reversed? What if a laptop could become the Bluetooth keyboard?**
+
+That's the idea behind AirKeys. While BT Remote uses an Android phone as the controller, AirKeys explores using a Windows laptop as a BLE keyboard for compatible receiving devices.
+
+BT Remote deserves clear credit for the inspiration. AirKeys is a separate project with a different platform, direction, and implementation.
+
+## ⚡ How it works
 
 ```mermaid
 flowchart LR
-    A[Your laptop keyboard] --> B[pynput listener]
+    A[⌨️ Laptop keyboard] --> B[Keyboard capture]
     B --> C[Key mapping and HID reports]
     C --> D[AirKeys BLE HID service]
     D --> E[Windows Bluetooth GATT]
-    E --> F[Compatible paired device]
+    E --> F[📱 Compatible receiving device]
 ```
 
-AirKeys captures supported key events, maps them to USB HID keyboard usages, builds standard eight-byte keyboard reports, and sends them through a local HID-over-GATT (HOGP) service to a subscribed host.
+AirKeys captures supported key events, maps them to USB HID keyboard usages, builds standard eight-byte keyboard reports, and sends them through a local HID-over-GATT service to a subscribed host.
 
-## Choose how to run AirKeys
+## 🚀 Get started
 
-AirKeys is organised into two separate folders so that using the application and developing it do not interfere with each other.
+AirKeys keeps the application and development environment separate:
 
-| Folder | Intended for | Python required? |
+| Folder | For | Python needed? |
 |---|---|---|
-| `Standalone Application/` | Running a packaged Windows build | No, when a complete build is present |
-| `Source Code/` | Developing, testing, and running from source | Yes |
+| `Standalone Application/` | Running a packaged Windows build | No, if the complete build is present |
+| `Source Code/` | Developing, testing, or running from source | Yes |
 
-### Option 1 — Standalone application
+### Option 1 — Run the standalone application
 
-If you have received a complete AirKeys standalone build:
+If you have a complete standalone AirKeys build:
 
 1. Open `Standalone Application/`.
-2. Run **Check Bluetooth.bat**.
+2. Double-click **Check Bluetooth.bat**.
 3. Confirm that the Bluetooth peripheral-role and local GATT HID-service checks pass.
-4. Run **Start AirKeys.bat**.
-5. Open Bluetooth settings on the receiving device and pair with the AirKeys service as presented by Windows.
-6. Open a text field on the receiving device and test typing.
+4. Double-click **Start AirKeys.bat**.
+5. On your receiving device, open Bluetooth settings and pair with the AirKeys service as presented by Windows.
+6. Open a text field on the receiving device and try typing.
 
 Use the other batch files to stop, switch, or inspect AirKeys.
 
-**Repository note:** The executable and PyInstaller's `_internal/` runtime directory are build artefacts and are excluded from Git. A normal repository clone may therefore contain the standalone launch scripts without containing a complete runnable distribution. You need a release package or a locally generated build to run this option.
+> **A note about GitHub downloads:** The executable and PyInstaller's `_internal/` runtime directory are generated build artefacts and are excluded from Git. Cloning this repository does not necessarily give you a complete runnable standalone application. Download a complete release package, when one is published, or build it locally.
 
 ### Option 2 — Run from source
 
@@ -68,9 +88,9 @@ Use the other batch files to stop, switch, or inspect AirKeys.
 
 Installing Python dependencies cannot add BLE peripheral support to an unsupported adapter or driver.
 
-#### Set up
+#### Install
 
-Open a terminal in `Source Code/` and run:
+Open a terminal in `Source Code/`:
 
 ```powershell
 py -3.10 -m venv .venv
@@ -79,21 +99,28 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Run the Bluetooth capability check before starting:
+Check your Bluetooth capabilities before starting:
 
 ```powershell
 python cli.py check
 ```
 
-#### Start and control
+#### Start AirKeys
 
 ```powershell
 python cli.py on
 python cli.py status
+```
+
+To stop the service:
+
+```powershell
 python cli.py off
 ```
 
 Add `--foreground` to `on` to run the service in the current console.
+
+#### Command reference
 
 | Command | Action |
 |---|---|
@@ -102,13 +129,13 @@ Add `--foreground` to `on` to run the service in the current console.
 | `python cli.py off` | Request a graceful shutdown |
 | `python cli.py switch` | Toggle AirKeys on or off |
 | `python cli.py restart` | Restart the service |
-| `python cli.py status` | Show process and service status |
+| `python cli.py status` | Show process and connection status |
 | `python cli.py logs` | Display recent diagnostic logs |
 | `python cli.py shortcut ctrl+c` | Send a keyboard shortcut |
 | `python cli.py type "Hello"` | Send custom text |
 | `python cli.py type --clipboard` | Send clipboard contents |
 
-The interactive menu is available with:
+Launch the interactive menu with:
 
 ```powershell
 python run.py
@@ -116,11 +143,11 @@ python run.py
 
 Common Windows batch shortcuts are available in `Source Code/scripts/`.
 
-## Keyboard behaviour
+## ⌨️ Keyboard behaviour
 
 AirKeys sends an eight-byte keyboard input report:
 
-| Bytes | Meaning |
+| Byte(s) | Meaning |
 |---|---|
 | 0 | Modifier bitmap |
 | 1 | Reserved |
@@ -128,7 +155,7 @@ AirKeys sends an eight-byte keyboard input report:
 
 Supported input includes letters, digits, US punctuation, common editing and navigation keys, function keys, and Ctrl/Shift/Alt/GUI modifiers.
 
-HID reports represent key usages, not arbitrary Unicode characters. The receiving device's active keyboard layout determines the character displayed. Unsupported and non-ASCII characters are ignored.
+HID reports represent key usages—not arbitrary Unicode characters. The receiving device's active keyboard layout determines the character displayed. Unsupported and non-ASCII characters are ignored.
 
 | Key / action | Behaviour |
 |---|---|
@@ -137,9 +164,9 @@ HID reports represent key usages, not arbitrary Unicode characters. The receivin
 | `Ctrl+C` in the service console | Request shutdown |
 | `cli.py off` | Request shutdown through the CLI |
 
-AirKeys does not suppress local laptop keyboard input. The laptop's operating system may receive the same keystrokes.
+AirKeys does not suppress local laptop keyboard input. Windows may receive the same keystrokes locally.
 
-## Project structure
+## 🧩 Project structure
 
 ```text
 AirKeys/
@@ -168,7 +195,7 @@ AirKeys/
 
 The standalone executable and bundled runtime are generated build outputs and are not committed to the repository.
 
-## Under the hood
+## 🔧 Under the hood
 
 | Component | Responsibility |
 |---|---|
@@ -178,26 +205,26 @@ The standalone executable and bundled runtime are generated build outputs and ar
 | `src/ble_hid_service.py` | BLE HID GATT service, advertising, subscriber tracking, and notifications |
 | `tests/` | Unit tests and mocked BLE lifecycle tests |
 
-The Windows Bluetooth APIs are accessed through Python WinRT packages. The project does not list a Windows SDK installation as an application runtime requirement; packaged builds still need to be validated on a clean Windows machine.
+Windows Bluetooth APIs are accessed through Python WinRT packages. The project does not list a Windows SDK installation as an application runtime requirement; packaged builds still need validation on a clean Windows machine.
 
-## Security and limitations
+## 🛡️ Security, compatibility & limitations
 
 AirKeys captures global keyboard events while it is active. Use it only with a device you trust, and stop it when you no longer need it.
 
 HID GATT characteristics request authenticated and encrypted access. Pairing, bonding, and encryption behaviour also depend on Windows and the receiving host. AirKeys does not maintain its own bonded-device allowlist or independent peer-identity system.
 
-**Do not use this experimental project to send passwords, recovery phrases, payment details, or other sensitive information.**
+**Avoid sending passwords, recovery phrases, payment details, or other sensitive information through this experimental project.**
 
-Known limitations:
+Current limitations:
 
-- BLE peripheral-role support is adapter- and driver-dependent.
+- BLE peripheral-role support depends on the adapter and driver.
 - Android compatibility is a candidate, not a universal guarantee.
 - iOS/iPadOS and desktop-host interoperability are not certified.
 - Bluetooth Classic HID is not supported.
 - Arbitrary Unicode text, mouse input, media keys, keyboard LEDs, and host output reports are not implemented.
 - A disconnect, crash, power loss, or forced termination can prevent a final key-release report from reaching the receiving device.
 
-## Tests and verification
+## 🧪 Tests & real-device verification
 
 Run the automated tests from `Source Code/`:
 
@@ -216,14 +243,29 @@ For hardware validation, record:
 
 Then test discovery, pairing, ordinary typing, modifiers, shortcuts, F12 pause/resume, disconnect and reconnect, and graceful shutdown.
 
----
-
-## Project direction
+## 🗺️ What's next
 
 The immediate focus is dependable Windows BLE HID behaviour and a repeatable standalone distribution. A packaged build should be considered ready only after it has been tested independently of the development environment and verified with real Bluetooth hardware.
 
-**AirKeys is an experiment in making the keyboard you already own useful beyond the computer in front of you.**
+AirKeys is a small experiment with a simple goal: **make the keyboard you already own useful beyond the computer in front of you.**
+
+## 🙌 Credits & inspiration
+
+A special thank-you to **[Atharok](https://gitlab.com/Atharok)** for creating **[BT Remote](https://gitlab.com/Atharok/BtRemote)**. Its concept of using Bluetooth HID to turn an everyday device into a useful controller helped inspire the direction of AirKeys.
+
+Please visit the original project and give it the recognition it deserves:
+
+- **Original project:** [Atharok / BT Remote on GitLab](https://gitlab.com/Atharok/BtRemote)
+- **Original author:** [Atharok](https://gitlab.com/Atharok)
+
+AirKeys is an independent project and is not affiliated with or endorsed by BT Remote or its author. This credit recognises conceptual inspiration; it does not imply that BT Remote's source code or assets are included in AirKeys.
 
 ---
 
-<sub>Built with Python · Windows · Bluetooth Low Energy · HID-over-GATT</sub>
+<div align="center">
+
+**Built with Python · Windows · Bluetooth Low Energy · HID-over-GATT**
+
+*Inspired by open source. Built to explore a different direction.*
+
+</div>
