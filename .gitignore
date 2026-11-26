@@ -14,6 +14,24 @@ venv/
 *.log
 laptopkey.log
 
+# AirKeys runtime state files (written to %LOCALAPPDATA%\AirKeys\ in standalone mode)
+.airkeys.pid
+.airkeys.state
+.airkeys.stop
+.airkeys.cmd
+.airkeys.cmd.proc
+*.cmd.proc
+
+# Standalone Application — generated build artifacts (binary distribution)
+# Keep the folder and batch launchers in git; ignore Python runtime payload
+Standalone Application/_internal/
+Standalone Application/*.exe
+
+# PyInstaller build artefacts (always generated from source — do not commit)
+*.spec
+build/
+dist/
+
 # Local Notes & Drafts (keep local only)
 AirKeys Description.md
 *Description.md

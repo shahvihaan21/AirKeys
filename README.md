@@ -18,24 +18,83 @@ AirKeys is an experimental Windows application that presents a laptop as a Bluet
 - It does not handle arbitrary Unicode text, consumer/media keys, mouse input, keyboard LEDs, or host output reports.
 - It does not maintain its own bonded-device allowlist or reconnection policy; those responsibilities belong to Windows and the receiving host.
 
-## Requirements
+---
+
+## Project layout
+
+```text
+AirKeys/
+├── Source Code/             # Developer source (Python, tests, scripts)
+│   ├── src/
+│   │   ├── main.py          # Runtime and keyboard capture
+│   │   ├── hid_report.py    # HID report format and key mapping
+│   │   └── ble_hid_service.py  # WinRT BLE HOGP service
+│   ├── tests/               # Unit and mocked BLE lifecycle tests
+│   ├── scripts/             # Windows command shortcuts (source)
+│   ├── cli.py               # Service control CLI
+│   ├── run.py               # Interactive menu
+│   ├── requirements.txt     # Python dependencies
+│   └── setup.bat            # Windows dev setup helper
+│
+├── Standalone Application/  # Pre-built Windows distribution (no Python needed)
+│   ├── AirKeys.exe          # Main executable
+│   ├── _internal/           # Bundled Python runtime + all dependencies
+│   ├── Start AirKeys.bat    # Launch shortcut
+│   ├── Stop AirKeys.bat     # Stop shortcut
+│   ├── AirKeys Status.bat   # Status shortcut
+│   ├── Check Bluetooth.bat  # Bluetooth capability check
+│   └── Switch AirKeys.bat   # Toggle shortcut
+│
+├── README.md
+└── .gitignore
+```
+
+---
+
+## Option A — Standalone Application (no Python required)
+
+The `Standalone Application/` folder contains a pre-built Windows executable. No Python installation is needed.
+
+### Requirements
 
 - Windows 10 (version 1703 or later) or Windows 11
-- Python 3.10 or later
 - A Bluetooth adapter and driver that support the BLE peripheral role
 - A receiving device that supports BLE HID keyboards
 
-Run the capability check before attempting to pair. Both the peripheral-role and GATT HID-service checks must succeed:
+### Quick start
 
-```powershell
-python cli.py check
+1. Open `Standalone Application/` in Explorer.
+2. Double-click **`Check Bluetooth.bat`** to verify adapter compatibility — both peripheral-role and GATT HID-service checks must pass.
+3. Double-click **`Start AirKeys.bat`** to start the service in the background.
+4. Pair with your device: open its Bluetooth settings → scan → pair with the AirKeys entry.
+5. Focus a text field on the device and type.
+
+### Commands (from a command prompt inside `Standalone Application/`)
+
+```cmd
+AirKeys.exe on               Start the service in the background
+AirKeys.exe off              Stop the service cleanly
+AirKeys.exe switch           Toggle ON / OFF
+AirKeys.exe status           Show process and connection status
+AirKeys.exe check            Check Bluetooth adapter capabilities
+AirKeys.exe logs             Print recent diagnostic logs
+AirKeys.exe shortcut ctrl+c  Send a keyboard shortcut to the connected device
+AirKeys.exe type "Hello"     Type text onto the connected device
+AirKeys.exe type --clipboard Type clipboard content onto the connected device
+AirKeys.exe restart          Restart the service
 ```
 
-Installing dependencies cannot add BLE peripheral support to an unsupported adapter or driver.
+Runtime state files (PID, logs, IPC sentinels) are stored in `%LOCALAPPDATA%\AirKeys\`.
 
-## Install
+---
 
-From the repository root, either run `setup.bat` or create a virtual environment and install the dependencies manually:
+## Option B — Source Code (developer setup)
+
+Requires Python 3.10 or later.
+
+### Install
+
+From `Source Code/`, either run `setup.bat` or set up manually:
 
 ```powershell
 py -3.10 -m venv .venv
@@ -45,7 +104,7 @@ pip install -r requirements.txt
 python cli.py check
 ```
 
-## Use
+### Use
 
 ```powershell
 python cli.py on
@@ -66,17 +125,17 @@ python cli.py off
 | `python cli.py restart` | Restarts the service. |
 
 Windows shortcuts for the common actions are available in `scripts/`.
-Also, `python run.py` provides an interactive menu with options `[5]` to send shortcuts (`Ctrl+C`, `Ctrl+V`, `Ctrl+X`, etc.) and `[6]` to type/send custom or clipboard text.
+Also, `python run.py` provides an interactive menu.
 
+### Run tests
 
-### Pair a receiving device
+```powershell
+python -m unittest discover tests
+```
 
-1. Start AirKeys and confirm `python cli.py check` has passed on that machine.
-2. Open the receiving device's Bluetooth settings and scan for devices.
-3. Pair with the local service as it is presented by Windows. The display name is controlled by Windows and may not be `AirKeys`.
-4. Focus a text field on the receiving device and test input.
+The tests cover HID report construction and mappings, CLI helper behavior, and a mocked BLE-service lifecycle. They do not exercise a real Windows radio, advertising, pairing, or host interoperability.
 
-Pairing alone does not confirm that HID input is working. Use the real-device checks below before describing a device as compatible.
+---
 
 ## Architecture
 
@@ -118,7 +177,7 @@ Physical modifiers remain active until their release event. Uppercase letters an
 |---|---|
 | `F12` | Toggles forwarding. Muting sends a release-all report first. |
 | `Scroll Lock` | Stops the listener and begins clean shutdown. |
-| `Ctrl+C` / `python cli.py off` | Requests clean shutdown. |
+| `Ctrl+C` / `AirKeys.exe off` | Requests clean shutdown. |
 
 AirKeys does not suppress normal laptop input; the local operating system may receive the same key events.
 
@@ -134,8 +193,8 @@ Notification sends are serialized. Failed sends and subscription loss clear AirK
 
 | Platform / requirement | Status |
 |---|---|
-| Windows 10/11 with Python 3.10+ | Required |
-| BLE peripheral role and local HID service creation | Required; verify with `python cli.py check` |
+| Windows 10/11 with Python 3.10+ | Required for source; not required for standalone |
+| BLE peripheral role and local HID service creation | Required; verify with `AirKeys.exe check` |
 | Android BLE HID host | Candidate; device-specific and not certified |
 | iOS/iPadOS or desktop host | Unverified |
 | Bluetooth Classic-only host | Unsupported |
@@ -143,7 +202,7 @@ Notification sends are serialized. Failed sends and subscription loss clear AirK
 | Symptom | Recommended action |
 |---|---|
 | No adapter or peripheral-role support | Enable Bluetooth, update the adapter driver, or use an adapter supported by Windows for BLE peripheral mode. |
-| Service exits or is not discoverable | Run `python cli.py logs`, then resolve dependency or HID-service creation errors. |
+| Service exits or is not discoverable | Run `AirKeys.exe logs`, then resolve dependency or HID-service creation errors. |
 | Pairing succeeds but there is no input | Check logs for a subscriber change and run the key tests below. Pairing is not proof of input delivery. |
 | Unexpected characters | Test with a US-oriented keyboard layout on the receiving host; HID sends usages, not Unicode. |
 | A key appears stuck | Disconnect/reconnect, restart AirKeys, and record the held key and timing with sanitized logs. |
@@ -151,15 +210,7 @@ Notification sends are serialized. Failed sends and subscription loss clear AirK
 
 ## Verification
 
-Run the automated tests from the repository root:
-
-```powershell
-python -m unittest discover tests
-```
-
-The tests cover HID report construction and mappings, CLI helper behavior, and a mocked BLE-service lifecycle. They do not exercise a real Windows radio, advertising, pairing, or host interoperability.
-
-For a real-device result, record the Windows build, Python version, Bluetooth adapter and driver, receiving device and OS, and `python cli.py check` output. Then verify:
+For a real-device result, record the Windows build, Bluetooth adapter and driver, receiving device and OS, and `AirKeys.exe check` output. Then verify:
 
 1. Discovery and OS pairing.
 2. Lowercase/uppercase ASCII, digits, shifted punctuation, arrows, Backspace, Tab, and Enter.
@@ -169,21 +220,3 @@ For a real-device result, record the Windows build, Python version, Bluetooth ad
 6. Stop, restart, reconnect, and retest input.
 
 No demonstration video or screenshot is currently committed. A valid future demonstration should continuously show the capability check, pairing, typing in a visible text field, F12 mute/unmute, and clean shutdown, with sensitive data removed.
-
-
-
-## Project layout
-
-```text
-AirKeys/
-├── scripts/                 # Windows command shortcuts
-├── src/
-│   ├── main.py              # Runtime and keyboard capture
-│   ├── hid_report.py        # HID report format and key mapping
-│   └── ble_hid_service.py   # WinRT BLE HOGP service
-├── tests/                   # Unit and mocked BLE lifecycle tests
-├── cli.py                   # Service control CLI
-├── requirements.txt         # Python dependencies
-├── setup.bat                # Windows setup helper
-└── README.md                # Project documentation
-```

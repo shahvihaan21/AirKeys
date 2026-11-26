@@ -31,17 +31,32 @@ if sys.platform == "win32":
         pass
 
 
+def _get_runtime_dir() -> str:
+    """Return directory for runtime state, IPC sentinels, and logs."""
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("LOCALAPPDATA") or os.path.dirname(sys.executable)
+        runtime_dir = os.path.join(base, "AirKeys")
+        os.makedirs(runtime_dir, exist_ok=True)
+        return runtime_dir
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+RUNTIME_DIR = _get_runtime_dir()
+
+# When running as a frozen exe, show 'AirKeys.exe' in user-facing messages;
+# when running in dev mode, show 'python cli.py'.
+_EXE_NAME = "AirKeys.exe" if getattr(sys, "frozen", False) else "python cli.py"
 MAIN_PY = os.path.join(ROOT_DIR, "src", "main.py")
-PID_FILE = os.path.join(ROOT_DIR, ".airkeys.pid")
-LEGACY_PID_FILE = os.path.join(ROOT_DIR, ".laptopkey.pid")
-STATE_FILE = os.path.join(ROOT_DIR, ".airkeys.state")
-STOP_FILE = os.path.join(ROOT_DIR, ".airkeys.stop")
-LEGACY_STOP_FILE = os.path.join(ROOT_DIR, ".laptopkey.stop")
-CMD_FILE = os.path.join(ROOT_DIR, ".airkeys.cmd")
-LEGACY_CMD_FILE = os.path.join(ROOT_DIR, ".laptopkey.cmd")
-LOG_FILE = os.path.join(ROOT_DIR, "airkeys.log")
-LEGACY_LOG_FILE = os.path.join(ROOT_DIR, "laptopkey.log")
+PID_FILE = os.path.join(RUNTIME_DIR, ".airkeys.pid")
+LEGACY_PID_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.pid")
+STATE_FILE = os.path.join(RUNTIME_DIR, ".airkeys.state")
+STOP_FILE = os.path.join(RUNTIME_DIR, ".airkeys.stop")
+LEGACY_STOP_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.stop")
+CMD_FILE = os.path.join(RUNTIME_DIR, ".airkeys.cmd")
+LEGACY_CMD_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.cmd")
+LOG_FILE = os.path.join(RUNTIME_DIR, "airkeys.log")
+LEGACY_LOG_FILE = os.path.join(RUNTIME_DIR, "laptopkey.log")
 
 
 def get_runtime_state() -> dict | None:
@@ -82,7 +97,10 @@ def print_environment_problems(problems: list[str]) -> None:
     print("\n  AirKeys cannot start until these setup issues are fixed:")
     for problem in problems:
         print(f"  - {problem}")
-    print("  Run setup.bat from the project folder, then run: python cli.py check\n")
+    if getattr(sys, "frozen", False):
+        print("  Redownload AirKeys or contact support if this error persists.\n")
+    else:
+        print("  Run setup.bat from the project folder, then run: python cli.py check\n")
 
 
 # =====================================================================
@@ -116,13 +134,16 @@ def is_pid_airkeys(pid: int, expected_create_time: int | None = None) -> bool:
         if exit_code.value != 259:
             return False
 
-        # 2. Verify process executable name (must be python.exe or pythonw.exe)
+        # 2. Verify process executable name (python.exe/pythonw.exe or frozen executable)
         buf = ctypes.create_unicode_buffer(1024)
         size = wintypes.DWORD(1024)
         if ctypes.windll.kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
             exe_path = buf.value.lower()
             exe_name = os.path.basename(exe_path)
-            if not (exe_name.startswith("python") and exe_name.endswith(".exe")):
+            valid_names = {"python.exe", "pythonw.exe"}
+            if getattr(sys, "frozen", False):
+                valid_names.add(os.path.basename(sys.executable).lower())
+            if exe_name not in valid_names:
                 return False
 
         # 3. If expected_create_time is provided, verify creation time
@@ -244,7 +265,7 @@ def cmd_on(args=None):
         print("  🟢 AirKeys is ALREADY RUNNING!")
         print(f"     PID:      {pid}")
         print(f"     Status:   Broadcasting BLE Keyboard (AirKeys){conn_str}")
-        print("     To turn OFF: python cli.py off   (or run scripts/switch.bat)")
+        print(f"     To turn OFF: {_EXE_NAME} off   (or run scripts/switch.bat)")
         print()
         return 0
 
@@ -257,6 +278,19 @@ def cmd_on(args=None):
                 pass
 
     foreground = getattr(args, "foreground", False)
+    is_frozen = getattr(sys, "frozen", False)
+
+    if is_frozen:
+        fg_cmd = [sys.executable, "__service__"]
+        bg_cmd = [sys.executable, "__service__"]
+        work_dir = RUNTIME_DIR
+    else:
+        fg_cmd = [sys.executable, MAIN_PY]
+        python_dir = os.path.dirname(sys.executable)
+        pythonw = os.path.join(python_dir, "pythonw.exe")
+        executable = pythonw if os.path.exists(pythonw) else sys.executable
+        bg_cmd = [executable, MAIN_PY]
+        work_dir = ROOT_DIR
 
     if foreground:
         print()
@@ -264,15 +298,10 @@ def cmd_on(args=None):
         print("     (Press Ctrl+C or Scroll Lock to exit)")
         print()
         try:
-            subprocess.run([sys.executable, MAIN_PY], cwd=ROOT_DIR)
+            subprocess.run(fg_cmd, cwd=work_dir)
         except KeyboardInterrupt:
             print("\n  Stopped.")
         return 0
-
-    # Background / Daemon mode: use pythonw if available, else python with detached flags
-    python_dir = os.path.dirname(sys.executable)
-    pythonw = os.path.join(python_dir, "pythonw.exe")
-    executable = pythonw if os.path.exists(pythonw) else sys.executable
 
     # Windows process creation flags for detached background process
     DETACHED_PROCESS = 0x00000008
@@ -284,8 +313,8 @@ def cmd_on(args=None):
     try:
         log_f = open(LOG_FILE, "a", encoding="utf-8", errors="replace")
         proc = subprocess.Popen(
-            [executable, MAIN_PY],
-            cwd=ROOT_DIR,
+            bg_cmd,
+            cwd=work_dir,
             creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
             close_fds=True,
             stdout=log_f,
@@ -314,7 +343,7 @@ def cmd_on(args=None):
         print(f"  ║  BLE Broadcast: AirKeys / {machine_name:<34} ║")
         print("  ║  Pairing:       Settings -> Bluetooth -> Pair 'AirKeys' / PC   ║")
         print("  ║  Mute Switch:   Press [F12] anytime to pause/resume forwarding ║")
-        print("  ║  Turn OFF:      python cli.py off   (or run scripts/switch.bat)║")
+        print(f"  ║  Turn OFF:      {_EXE_NAME} off   (or run scripts/switch.bat)║")
         print("  ╚════════════════════════════════════════════════════════════════╝")
         print()
         return 0
@@ -322,7 +351,7 @@ def cmd_on(args=None):
         # Check if proc exited immediately
         if proc.poll() is not None:
             print(f"  ❌ AirKeys failed to start. (Exit code: {proc.returncode})")
-            print(f"     Check logs with: python cli.py logs")
+            print(f"     Check logs with: {_EXE_NAME} logs")
         else:
             # Terminate orphaned startup process to prevent zombie processes!
             print("  ❌ AirKeys startup timed out. Terminating orphaned background process...")
@@ -340,7 +369,7 @@ def cmd_on(args=None):
                         os.remove(path)
                     except Exception:
                         pass
-            print("     Check logs with: python cli.py logs")
+            print(f"     Check logs with: {_EXE_NAME} logs")
         print()
         return 1
 
@@ -391,7 +420,7 @@ def cmd_off(args=None):
     print("  ╠════════════════════════════════════════════════════════════════╣")
     print("  ║  Status:         STOPPED & DISCONNECTED                        ║")
     print("  ║  BLE Broadcast:  Disabled                                      ║")
-    print("  ║  Turn ON:        python cli.py on   (or run scripts/switch.bat)║")
+    print(f"  ║  Turn ON:        {_EXE_NAME} on   (or run scripts/switch.bat)║")
     print("  ╚════════════════════════════════════════════════════════════════╝")
     print()
     return 0
@@ -502,11 +531,11 @@ def cmd_status(args=None):
             failed = state.get("reports_failed", 0)
             print(f"  Keystroke Stats:  Reports Delivered: {sent} | Delivery Failures: {failed}")
 
-        print("  Stop Switch:      python cli.py off  (or run scripts/switch.bat)")
+        print(f"  Stop Switch:      {_EXE_NAME} off  (or run scripts/switch.bat)")
     else:
         print("  Service State:    🔴 STOPPED (Not running)")
         print("  Connection State: 🔴 DISCONNECTED")
-        print("  Start Switch:     python cli.py on   (or run scripts/switch.bat)")
+        print(f"  Start Switch:     {_EXE_NAME} on   (or run scripts/switch.bat)")
 
     # Log tail (check current log file, or fallback to legacy)
     active_log = LOG_FILE if os.path.exists(LOG_FILE) else (LEGACY_LOG_FILE if os.path.exists(LEGACY_LOG_FILE) else None)
@@ -617,7 +646,7 @@ def send_shortcut_ipc(shortcut: str) -> tuple[bool, str]:
     """
     pid = get_current_pid()
     if pid is None:
-        return False, "AirKeys is not running. Turn it ON first with: python cli.py on"
+        return False, f"AirKeys is not running. Turn it ON first with: {_EXE_NAME} on"
 
     # Validate shortcut format
     try:
@@ -640,15 +669,15 @@ def cmd_shortcut(args=None):
     combo = getattr(args, "combo", None)
     if not combo:
         print("\n  Available Shortcut Examples:")
-        print("    python cli.py shortcut ctrl+c     (Copy)")
-        print("    python cli.py shortcut ctrl+v     (Paste)")
-        print("    python cli.py shortcut ctrl+x     (Cut)")
-        print("    python cli.py shortcut ctrl+a     (Select All)")
-        print("    python cli.py shortcut ctrl+z     (Undo)")
-        print("    python cli.py shortcut copy       (Alias for ctrl+c)")
-        print("    python cli.py shortcut paste      (Alias for ctrl+v)")
-        print("    python cli.py shortcut alt+tab    (Switch apps)")
-        print("    python cli.py shortcut win+d      (Show desktop)")
+        print(f"    {_EXE_NAME} shortcut ctrl+c     (Copy)")
+        print(f"    {_EXE_NAME} shortcut ctrl+v     (Paste)")
+        print(f"    {_EXE_NAME} shortcut ctrl+x     (Cut)")
+        print(f"    {_EXE_NAME} shortcut ctrl+a     (Select All)")
+        print(f"    {_EXE_NAME} shortcut ctrl+z     (Undo)")
+        print(f"    {_EXE_NAME} shortcut copy       (Alias for ctrl+c)")
+        print(f"    {_EXE_NAME} shortcut paste      (Alias for ctrl+v)")
+        print(f"    {_EXE_NAME} shortcut alt+tab    (Switch apps)")
+        print(f"    {_EXE_NAME} shortcut win+d      (Show desktop)")
         print()
         return 0
 
@@ -702,7 +731,7 @@ def send_text_ipc(text: str) -> tuple[bool, str]:
     """
     pid = get_current_pid()
     if pid is None:
-        return False, "AirKeys is not running. Turn it ON first with: python cli.py on"
+        return False, f"AirKeys is not running. Turn it ON first with: {_EXE_NAME} on"
 
     if not text:
         return False, "Cannot send empty text."
@@ -735,8 +764,8 @@ def cmd_type(args=None):
             text = str(text_parts)
     else:
         print("\n  AirKeys Text Typer:")
-        print("    python cli.py type \"Hello world!\"    (Send custom text)")
-        print("    python cli.py type --clipboard        (Send clipboard content)")
+        print(f"    {_EXE_NAME} type \"Hello world!\"    (Send custom text)")
+        print(f"    {_EXE_NAME} type --clipboard        (Send clipboard content)")
         print()
         return 0
 
@@ -754,21 +783,37 @@ def cmd_type(args=None):
 # =====================================================================
 
 def main():
+    # Internal service entry point used when AirKeys runs as a frozen executable
+    if len(sys.argv) > 1 and sys.argv[1] == "__service__":
+        src_dir = os.path.join(ROOT_DIR, "src")
+        if os.path.isdir(src_dir) and src_dir not in sys.path:
+            sys.path.insert(0, src_dir)
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            meipass_src = os.path.join(sys._MEIPASS, "src")
+            if os.path.isdir(meipass_src) and meipass_src not in sys.path:
+                sys.path.insert(0, meipass_src)
+        import main as service_main
+        try:
+            sys.exit(asyncio.run(service_main._main()) or 0)
+        except KeyboardInterrupt:
+            service_main._remove_pid()
+            sys.exit(0)
+
     parser = argparse.ArgumentParser(
         description="AirKeys — Turn your laptop keyboard into a wireless Bluetooth keyboard for mobile devices.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
+        epilog=f"""
 Examples:
-  python cli.py on                  Turn ON in background
-  python cli.py off                 Turn OFF cleanly
-  python cli.py switch              Toggle ON/OFF switch
-  python cli.py shortcut ctrl+c     Send Ctrl+C shortcut to phone
-  python cli.py shortcut ctrl+v     Send Ctrl+V shortcut to phone
-  python cli.py type "Hello phone"  Type text onto phone
-  python cli.py type --clipboard    Type clipboard text onto phone
-  python cli.py status              View current status
-  python cli.py logs                View recent log entries
-  python cli.py check               Check Bluetooth adapter
+  {_EXE_NAME} on                  Turn ON in background
+  {_EXE_NAME} off                 Turn OFF cleanly
+  {_EXE_NAME} switch              Toggle ON/OFF switch
+  {_EXE_NAME} shortcut ctrl+c     Send Ctrl+C shortcut to phone
+  {_EXE_NAME} shortcut ctrl+v     Send Ctrl+V shortcut to phone
+  {_EXE_NAME} type "Hello phone"  Type text onto phone
+  {_EXE_NAME} type --clipboard    Type clipboard text onto phone
+  {_EXE_NAME} status              View current status
+  {_EXE_NAME} logs                View recent log entries
+  {_EXE_NAME} check               Check Bluetooth adapter
         """,
     )
 
@@ -849,15 +894,15 @@ Examples:
         print(f"  Current Switch State: {state}")
         print()
         print("  Available Commands:")
-        print("    python cli.py switch            <-- Flip the ON / OFF switch")
-        print("    python cli.py on                <-- Turn ON")
-        print("    python cli.py off               <-- Turn OFF")
-        print("    python cli.py shortcut ctrl+c   <-- Send shortcut (Ctrl+C, Ctrl+V, etc.)")
-        print("    python cli.py type \"Hello\"      <-- Type text on phone")
-        print("    python cli.py type --clipboard  <-- Type clipboard text on phone")
-        print("    python cli.py status            <-- View detailed status")
-        print("    python cli.py logs              <-- View recent logs")
-        print("    python cli.py check             <-- Check Bluetooth hardware")
+        print(f"    {_EXE_NAME} switch            <-- Flip the ON / OFF switch")
+        print(f"    {_EXE_NAME} on                <-- Turn ON")
+        print(f"    {_EXE_NAME} off               <-- Turn OFF")
+        print(f"    {_EXE_NAME} shortcut ctrl+c   <-- Send shortcut (Ctrl+C, Ctrl+V, etc.)")
+        print(f"    {_EXE_NAME} type \"Hello\"      <-- Type text on phone")
+        print(f"    {_EXE_NAME} type --clipboard  <-- Type clipboard text on phone")
+        print(f"    {_EXE_NAME} status            <-- View detailed status")
+        print(f"    {_EXE_NAME} logs              <-- View recent logs")
+        print(f"    {_EXE_NAME} check             <-- Check Bluetooth hardware")
         print("  ================================================================")
         print()
         sys.exit(0)

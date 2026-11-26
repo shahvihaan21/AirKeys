@@ -47,15 +47,26 @@ from hid_report import (
 )
 from ble_hid_service import BleHidService
 
+def _get_runtime_dir() -> str:
+    """Return directory for runtime state, IPC sentinels, and logs."""
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("LOCALAPPDATA") or os.path.dirname(sys.executable)
+        runtime_dir = os.path.join(base, "AirKeys")
+        os.makedirs(runtime_dir, exist_ok=True)
+        return runtime_dir
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+
 # ---- Configuration ----
-PID_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".airkeys.pid"))
-LEGACY_PID_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".laptopkey.pid"))
-STATE_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".airkeys.state"))
-STOP_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".airkeys.stop"))
-LEGACY_STOP_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".laptopkey.stop"))
-CMD_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".airkeys.cmd"))
-LEGACY_CMD_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".laptopkey.cmd"))
-LOG_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "airkeys.log"))
+RUNTIME_DIR = _get_runtime_dir()
+PID_FILE = os.path.join(RUNTIME_DIR, ".airkeys.pid")
+LEGACY_PID_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.pid")
+STATE_FILE = os.path.join(RUNTIME_DIR, ".airkeys.state")
+STOP_FILE = os.path.join(RUNTIME_DIR, ".airkeys.stop")
+LEGACY_STOP_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.stop")
+CMD_FILE = os.path.join(RUNTIME_DIR, ".airkeys.cmd")
+LEGACY_CMD_FILE = os.path.join(RUNTIME_DIR, ".laptopkey.cmd")
+LOG_FILE = os.path.join(RUNTIME_DIR, "airkeys.log")
 
 # ---- Logging ----
 file_handler = logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8")
