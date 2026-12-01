@@ -203,7 +203,7 @@ The repository includes a Windows packaging pipeline that bundles Python and the
 - **Installer:** per-user Windows installer with Start Menu shortcuts and an uninstaller.
 - **Automated releases:** pushing a version tag (`v*`) after merging to `main` triggers Windows tests, packaging, SHA-256 checksums, and GitHub Release asset publication.
 
-To build locally, install Python 3.10+ and Inno Setup 6, then run `.\Source Code\build.ps1` from the repository root in PowerShell. Use `-SkipInstaller` if you only want the portable ZIP. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
+To build locally, install Python 3.10+ and Inno Setup 6, then run `& ".\Source Code\build.ps1"` from the repository root in PowerShell. Use `-SkipInstaller` if you only want the portable ZIP. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
 
 The first release is not considered hardware-verified until the packaged application has been installed on a clean Windows x64 machine without Python and tested with a physical BLE adapter and receiving device. The installer is unsigned; Windows may show an unknown-publisher warning.
 
