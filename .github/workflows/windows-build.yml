@@ -106,8 +106,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         shell: pwsh
         env:
-          ISCC_PATH: \${{ steps.inno-setup.outputs.iscc_path }}
-          RELEASE_VERSION: \${{ inputs.version }}
+          ISCC_PATH: ${{ steps.inno-setup.outputs.iscc_path }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
 
@@ -174,9 +174,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: \${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
           target_commitish: main
-          name: AirKeys \${{ github.ref_name }}
+          name: AirKeys ${{ github.ref_name }}
           generate_release_notes: true
           draft: false
           prerelease: false
