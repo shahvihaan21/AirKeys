@@ -1,10 +1,20 @@
-# Building AirKeys for Windows
+# Building and releasing AirKeys for Windows
 
-The standalone build bundles the Python interpreter and runtime dependencies. End users should not need to install Python.
+## For end users
+
+The recommended installation path is the GitHub Release installer:
+
+1. Open the [AirKeys Releases page](https://github.com/shahvihaan21/AirKeys/releases/latest).
+2. Download `AirKeys-Setup-x64.exe`.
+3. Run the installer. Python is not required.
+4. Run the Bluetooth compatibility check when prompted.
+5. Launch **Start AirKeys** from the Start Menu and pair the receiving device.
+
+The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together.
 
 ## Local build
 
-Requirements: Windows 10/11 x64, Python 3.10 or newer with the Python Launcher (py), internet access for first-time dependency installation, and Inno Setup 6 for the installer (optional for a portable ZIP only).
+Requirements: Windows 10/11 x64, Python 3.10 or newer with the Python Launcher (`py`), internet access for first-time dependency installation, and Inno Setup 6 for the installer (optional for a portable ZIP only).
 
 From the repository root, run:
 
@@ -14,17 +24,30 @@ To build only the portable ZIP without Inno Setup:
 
     & ".\Source Code\build.ps1" -SkipInstaller
 
-The script creates a dedicated .venv-build, installs runtime and build dependencies, runs unit tests, creates a PyInstaller one-folder bundle, and stages the result under artifacts/. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable.
+The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates a PyInstaller one-folder bundle, smoke-tests the executable, and stages the result under `artifacts/`. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable.
 
-## Release process
+## CI and release process
 
-1. Merge reviewed changes into main.
-2. Update the version in Installer/AirKeys.iss.
-3. Create and push a version tag, for example v0.1.0.
-4. The Windows workflow runs unit tests, builds the portable ZIP and installer, calculates SHA-256 checksums, and attaches the files to a GitHub Release.
-5. Verify the release assets and test the installer on a clean Windows x64 machine that has no Python installation.
+The GitHub Actions workflow:
 
-A successful PyInstaller build is not proof that Windows Bluetooth works. The packaged app must still be tested for WinRT imports, BLE advertising, pairing, GATT subscription, key delivery, disconnect/reconnect, and graceful shutdown on physical hardware.
+1. Uses a pip cache keyed to the dependency files.
+2. Installs runtime and build dependencies once.
+3. Runs unit tests.
+4. Reuses that same Python environment for PyInstaller packaging (no second venv or duplicate dependency install).
+5. On manual workflow runs and version tags, installs Inno Setup and builds the installer plus SHA-256 checksums.
+6. On a version tag such as `v0.1.0`, publishes a GitHub Release containing:
+   - `AirKeys-Setup-x64.exe` — recommended installer.
+   - `AirKeys-portable-windows-x64.zip` — portable build.
+   - `SHA256SUMS.txt` — file integrity hashes.
+
+Release steps after the code is merged:
+
+1. Confirm the Windows build workflow succeeds on `main`.
+2. Test the installer on a clean Windows x64 machine without Python.
+3. Verify Bluetooth capability checks, pairing, ordinary typing, pause/resume, stop/status, and uninstall.
+4. Only then create and push a version tag (for example `v0.1.0`). The tag triggers the release build and publication.
+
+Do not create a public release just because the packaging job succeeds. A successful PyInstaller build is not proof that Windows Bluetooth works.
 
 ## Important limitations
 
@@ -33,3 +56,4 @@ A successful PyInstaller build is not proof that Windows Bluetooth works. The pa
 - The installer does not install drivers, certificates, Windows SDK components, or elevate privileges by default.
 - The installer is currently unsigned. Windows SmartScreen may show an unknown-publisher warning until a trusted code-signing certificate is configured.
 - SHA-256 checksums detect file changes only when the checksum itself is obtained from a trusted release; they do not establish publisher identity.
+- The packaged EXE smoke test checks CLI startup/help only. Physical BLE advertising, pairing, GATT subscription, input delivery, reconnect, and shutdown must still be tested on real hardware.
