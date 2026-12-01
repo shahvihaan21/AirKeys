@@ -1,24 +1,42 @@
 [CmdletBinding()]
-param([switch]$SkipTests, [switch]$SkipInstaller)
+param(
+    [switch]$SkipTests,
+    [switch]$SkipInstaller,
+    [switch]$UseCurrentPython
+)
 $ErrorActionPreference = "Stop"
 $SourceDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $SourceDir
 $VenvDir = Join-Path $SourceDir ".venv-build"
-$Python = Join-Path $VenvDir "Scripts\python.exe"
 $ArtifactsDir = Join-Path $RepoRoot "artifacts"
 $BundleDir = Join-Path $ArtifactsDir "AirKeys"
 if ($env:OS -ne "Windows_NT") { throw "AirKeys packaging must run on Windows." }
+if ($UseCurrentPython) {
+    # CI already installs and caches dependencies; avoid a second venv and pip install.
+    $Python = (Get-Command "python" -ErrorAction Stop).Source
+} else {
+    $Python = Join-Path $VenvDir "Scripts\python.exe"
+}
 Push-Location $SourceDir
 try {
-    if (-not (Test-Path $Python)) { py -3 -m venv $VenvDir; if ($LASTEXITCODE -ne 0) { throw "Could not create build virtual environment." } }
-    & $Python -m pip install --upgrade pip
-    if ($LASTEXITCODE -ne 0) { throw "Could not upgrade pip." }
-    & $Python -m pip install -r requirements.txt -r requirements-build.txt
-    if ($LASTEXITCODE -ne 0) { throw "Could not install build dependencies." }
-    if (-not $SkipTests) { & $Python -m unittest discover -s tests -v; if ($LASTEXITCODE -ne 0) { throw "Unit tests failed; refusing to package." } }
+    if (-not $UseCurrentPython) {
+        if (-not (Test-Path $Python)) {
+            py -3 -m venv $VenvDir
+            if ($LASTEXITCODE -ne 0) { throw "Could not create build virtual environment." }
+        }
+        & $Python -m pip install --upgrade pip
+        if ($LASTEXITCODE -ne 0) { throw "Could not upgrade pip." }
+        & $Python -m pip install -r requirements.txt -r requirements-build.txt
+        if ($LASTEXITCODE -ne 0) { throw "Could not install build dependencies." }
+    }
+    if (-not $SkipTests) {
+        & $Python -m unittest discover -s tests -v
+        if ($LASTEXITCODE -ne 0) { throw "Unit tests failed; refusing to package." }
+    }
     & $Python -m PyInstaller --noconfirm --clean --onedir --console --name AirKeys --collect-all pynput --collect-submodules winrt --add-data "src;src" cli.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
-    & (Join-Path (Join-Path $SourceDir "dist\AirKeys") "AirKeys.exe") --help
+    $BuiltExe = Join-Path $SourceDir "dist\AirKeys\AirKeys.exe"
+    & $BuiltExe --help
     if ($LASTEXITCODE -ne 0) { throw "Packaged executable smoke test failed." }
     if (Test-Path $BundleDir) { Remove-Item $BundleDir -Recurse -Force }
     New-Item -ItemType Directory -Path $BundleDir -Force | Out-Null
