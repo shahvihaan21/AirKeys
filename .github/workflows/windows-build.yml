@@ -1,4 +1,5 @@
 name: Windows build and release
+
 on:
   push:
     branches: [main]
@@ -6,8 +7,16 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (without the v prefix)"
+        required: true
+        default: "0.1.0"
+        type: string
+
 permissions:
   contents: write
+
 jobs:
   test-and-package:
     runs-on: windows-latest
@@ -34,16 +43,22 @@ jobs:
         shell: pwsh
         run: '& ".\Source Code\build.ps1" -UseCurrentPython -SkipTests -SkipInstaller'
       - name: Install Inno Setup
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         run: choco install innosetup --yes --no-progress
       - name: Build installer
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: pwsh
         run: |
-          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" Installer\AirKeys.iss
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "${{ inputs.version }}"
+          } else {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') { throw "Invalid release version: $version" }
+          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" Installer\AirKeys.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
       - name: Create checksums
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: pwsh
         run: |
           $files = Get-ChildItem artifacts -File | Where-Object { $_.Extension -in '.zip', '.exe' }
@@ -60,10 +75,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          name: AirKeys ${{ github.ref_name }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          target_commitish: main
+          name: AirKeys ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
           generate_release_notes: true
           draft: false
           prerelease: false
