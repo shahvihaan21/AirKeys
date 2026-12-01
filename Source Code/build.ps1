@@ -18,7 +18,7 @@ try {
     if (-not $SkipTests) { & $Python -m unittest discover -s tests -v; if ($LASTEXITCODE -ne 0) { throw "Unit tests failed; refusing to package." } }
     & $Python -m PyInstaller --noconfirm --clean --onedir --console --name AirKeys --collect-all pynput --collect-submodules winrt --add-data "src;src" cli.py
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
-    & (Join-Path $SourceDir "dist\\AirKeys\\AirKeys.exe") --help
+    & (Join-Path (Join-Path $SourceDir "dist\AirKeys") "AirKeys.exe") --help
     if ($LASTEXITCODE -ne 0) { throw "Packaged executable smoke test failed." }
     if (Test-Path $BundleDir) { Remove-Item $BundleDir -Recurse -Force }
     New-Item -ItemType Directory -Path $BundleDir -Force | Out-Null
