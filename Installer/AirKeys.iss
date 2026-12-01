@@ -29,3 +29,4 @@ Name: "{group}\AirKeys Status"; Filename: "{app}\AirKeys Status.bat"
 Name: "{group}\Uninstall AirKeys"; Filename: "{uninstallexe}"
 [Run]
 Filename: "{app}\Check Bluetooth.bat"; Description: "Check Bluetooth compatibility now"; Flags: postinstall shellexec skipifsilent
+Filename: "{app}\Start AirKeys.bat"; Description: "Start AirKeys now"; Flags: postinstall shellexec skipifsilent
