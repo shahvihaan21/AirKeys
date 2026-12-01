@@ -53,43 +53,25 @@ jobs:
             throw "Chocolatey failed to install Inno Setup (exit code $LASTEXITCODE)."
           }
 
-          # Chocolatey may install to either Program Files location depending on
-          # runner architecture/package configuration. Resolve the actual compiler
-          # path rather than assuming one fixed directory.
+          $iscc = $null
           $candidates = @(
-            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-            (Join-Path $env:ChocolateyInstall 'lib\innosetup\tools\ISCC.exe')
-          ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) }
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { $_ -and (Test-Path $_) }
 
-          $iscc = $candidates | Select-Object -First 1
-          if (-not $iscc) {
-            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-            if ($command) { $iscc = $command.Source }
+          if ($candidates.Count -gt 0) {
+            $iscc = $candidates[0]
+          } else {
+            $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty Source
           }
 
           if (-not $iscc) {
-            Write-Host "Searching common Inno Setup installation directories..."
-            $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ChocolateyInstall) |
-              Where-Object { $_ -and (Test-Path -LiteralPath $_) } |
-              Select-Object -Unique
-            foreach ($root in $roots) {
-              $found = Get-ChildItem -LiteralPath $root -Filter ISCC.exe -File -Recurse -ErrorAction SilentlyContinue |
-                Select-Object -First 1
-              if ($found) { $iscc = $found.FullName; break }
-            }
-          }
-
-          if (-not $iscc) {
-            throw "Inno Setup was installed but ISCC.exe could not be located. Check the Chocolatey installation log."
+            throw "Inno Setup compiler was not found after installation."
           }
 
           Write-Host "Using Inno Setup compiler: $iscc"
           "ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          & $iscc /?
-          if ($LASTEXITCODE -ne 0) {
-            throw "Inno Setup compiler was found but failed its startup check (exit code $LASTEXITCODE)."
-          }
       - name: Build installer
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: pwsh
