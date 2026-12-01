@@ -115,6 +115,91 @@ jobs:
 
           if ($env:GITHUB_REF -like 'refs/tags/v*') {
             $version = $env:GITHUB_REF_NAME.Substring(1)
+            # Accept both vMAJOR.MINOR and vMAJOR.MINOR.PATCH tags.
+            if ($version -match '^\d+\.\d+
+            $version = $env:RELEASE_VERSION
+          } else {
+            # Main-branch builds validate packaging but are never published.
+            $version = "0.1.0-ci.$env:GITHUB_RUN_NUMBER"
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
+            throw "Invalid release version: $version"
+          }
+
+          if (-not $env:ISCC_PATH -or -not (Test-Path -LiteralPath $env:ISCC_PATH -PathType Leaf)) {
+            throw "ISCC_PATH is missing or invalid. Resolved step output: '$env:ISCC_PATH'. Check the Inno Setup installation step."
+          }
+
+          Write-Host "Compiling Installer\AirKeys.iss with: $env:ISCC_PATH"
+          & $env:ISCC_PATH "/DMyAppVersion=$version" 'Installer\AirKeys.iss'
+          $isccExitCode = $LASTEXITCODE
+          if ($isccExitCode -ne 0) {
+            throw "Inno Setup compilation failed with exit code $isccExitCode."
+          }
+
+          if (-not (Test-Path -LiteralPath 'artifacts\AirKeys-Setup-x64.exe' -PathType Leaf)) {
+            throw 'Inno Setup returned success but did not create artifacts\AirKeys-Setup-x64.exe.'
+          }
+
+      - name: Create checksums
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expectedFiles = @(
+            'artifacts/AirKeys-Setup-x64.exe',
+            'artifacts/AirKeys-portable-windows-x64.zip'
+          )
+
+          foreach ($path in $expectedFiles) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected release artifact is missing: $path"
+            }
+          }
+
+          $lines = foreach ($path in $expectedFiles) {
+            $file = Get-Item -LiteralPath $path
+            $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -LiteralPath 'artifacts\SHA256SUMS.txt' -Encoding ascii
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirKeys-Windows-x64
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: AirKeys-Windows-x64
+          path: artifacts
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          target_commitish: main
+          name: AirKeys ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/AirKeys-Setup-x64.exe
+            artifacts/AirKeys-portable-windows-x64.zip
+            artifacts/SHA256SUMS.txt
+) {
+              $version = "$version.0"
+            }
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
             $version = $env:RELEASE_VERSION
           } else {
