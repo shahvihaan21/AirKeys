@@ -1,0 +1,29 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+      - internal
+  categories:
+    - title: "✨ Features"
+      labels:
+        - enhancement
+        - feature
+    - title: "🐛 Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "📦 Packaging & installation"
+      labels:
+        - packaging
+        - installer
+    - title: "📝 Documentation"
+      labels:
+        - documentation
+        - docs
+    - title: "🧰 Maintenance"
+      labels:
+        - chore
+        - maintenance
+    - title: "Other changes"
+      labels:
+        - "*"
