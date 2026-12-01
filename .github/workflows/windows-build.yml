@@ -32,7 +32,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build standalone application
         shell: pwsh
-        run: .\Source Code\build.ps1 -SkipTests -SkipInstaller
+        run: '& ".\Source Code\build.ps1" -SkipTests -SkipInstaller'
       - name: Install Inno Setup
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         run: choco install innosetup --yes --no-progress
