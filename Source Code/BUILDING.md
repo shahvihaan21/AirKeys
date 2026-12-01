@@ -34,15 +34,15 @@ The GitHub Actions workflow:
 2. Installs runtime and build dependencies once.
 3. Runs unit tests.
 4. Reuses that same Python environment for PyInstaller packaging (no second venv or duplicate dependency install).
-5. On manual workflow runs and version tags, installs Inno Setup and builds the installer plus SHA-256 checksums.
-6. On a version tag such as `v0.1.0`, publishes a GitHub Release containing:
+5. On every push to `main`, on manual workflow runs from `main`, and on version tags, installs or verifies Inno Setup and builds the installer plus SHA-256 checksums. Main-branch installers use a CI-only version and are uploaded as Actions artifacts; they are not published as GitHub Releases.
+6. Only a version tag such as `v0.1.0` publishes a GitHub Release containing:
    - `AirKeys-Setup-x64.exe` — recommended installer.
    - `AirKeys-portable-windows-x64.zip` — portable build.
    - `SHA256SUMS.txt` — file integrity hashes.
 
 Release steps after the code is merged:
 
-1. Confirm the Windows build workflow succeeds on `main`.
+1. Confirm the Windows build workflow succeeds on `main`, including the Inno Setup compile.
 2. Test the installer on a clean Windows x64 machine without Python.
 3. Verify Bluetooth capability checks, pairing, ordinary typing, pause/resume, stop/status, and uninstall.
 4. Only then create and push a version tag (for example `v0.1.0`). The tag triggers the release build and publication.
