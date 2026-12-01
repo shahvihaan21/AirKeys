@@ -44,3 +44,9 @@ BT- PHONE.md
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local standalone build outputs and build-only environment
+Source Code/.venv-build/
+Source Code/build/
+Source Code/dist/
+artifacts/
