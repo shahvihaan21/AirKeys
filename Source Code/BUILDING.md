@@ -8,11 +8,11 @@ Requirements: Windows 10/11 x64, Python 3.10 or newer with the Python Launcher (
 
 From the repository root, run:
 
-    .\Source Code\build.ps1
+    & ".\Source Code\build.ps1"
 
 To build only the portable ZIP without Inno Setup:
 
-    .\Source Code\build.ps1 -SkipInstaller
+    & ".\Source Code\build.ps1" -SkipInstaller
 
 The script creates a dedicated .venv-build, installs runtime and build dependencies, runs unit tests, creates a PyInstaller one-folder bundle, and stages the result under artifacts/. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable.
 
