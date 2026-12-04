@@ -26,9 +26,11 @@ Source: "..\artifacts\AirKeys\*"; DestDir: "{app}"; Flags: ignoreversion recurse
 [Icons]
 Name: "{group}\Check Bluetooth"; Filename: "{app}\Check Bluetooth.bat"
 Name: "{group}\Start AirKeys"; Filename: "{app}\Start AirKeys.bat"
+Name: "{group}\AirKeys Control Center"; Filename: "{app}\ControlCenter\AirKeys-ControlCenter.exe"
 Name: "{group}\Stop AirKeys"; Filename: "{app}\Stop AirKeys.bat"
 Name: "{group}\AirKeys Status"; Filename: "{app}\AirKeys Status.bat"
 Name: "{group}\Uninstall AirKeys"; Filename: "{uninstallexe}"
 [Run]
 Filename: "{app}\Check Bluetooth.bat"; Description: "Check Bluetooth compatibility now"; Flags: postinstall shellexec skipifsilent
 Filename: "{app}\Start AirKeys.bat"; Description: "Start AirKeys now"; Flags: postinstall shellexec skipifsilent
+Filename: "{app}\ControlCenter\AirKeys-ControlCenter.exe"; Description: "Open AirKeys Control Center"; Flags: postinstall skipifsilent unchecked
