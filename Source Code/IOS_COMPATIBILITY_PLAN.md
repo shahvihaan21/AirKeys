@@ -48,16 +48,15 @@ Android behaviour must remain unchanged.
 
 Add an explicit receiver profile selector to the Windows-side AirKeys control surface:
 
-- **Automatic / Generic HID** — current default; no assumptions about the receiver OS.
-- **Android** — preserve current behaviour and existing shortcuts.
-- **iOS** — enable only verified iOS-compatible shortcuts and show iOS-specific help.
+- **Android** — show Android-specific descriptions and keyboard guidance.
+- **iPhone** — show iOS-specific descriptions and keyboard guidance.
 
 The desktop Control Center now asks the user to choose Android or iPhone at launch. Both profiles expose the same four entries, in the same order:
 
-1. **On-screen keyboard** — iOS-specific guidance; no unsupported remote trigger.
-2. **Clipboard** — send plain text from the Windows clipboard to the iPhone (one-way only).
-3. **Voice input** — explain iPhone Dictation setup; no remote microphone activation.
-4. **Emoji keyboard** — explain the iPhone keyboard switch; no shortcut is sent until it is physically verified.
+1. **On-screen keyboard** — platform-specific guidance; no unsupported remote trigger.
+2. **Clipboard** — send plain text from the Windows clipboard to the selected receiver (one-way only).
+3. **Voice input** — explain Android voice typing or iPhone Dictation; no remote microphone activation.
+4. **Emoji keyboard** — explain the selected phone keyboard's emoji switch; no unverified shortcut is sent.
 
 The selected profile controls the descriptions and platform-specific guidance. Clipboard sending uses the shared Windows-to-device text IPC for both profiles. The selected profile is user-chosen; it is not inferred from the Bluetooth connection.
 
@@ -86,8 +85,8 @@ The selected profile controls the descriptions and platform-specific guidance. C
 ### Phase 1 — Separate platform profiles
 
 - Introduce a small platform-profile/configuration layer.
-- Keep the current Android/default shortcut mappings unchanged.
-- Add an iOS profile with only verified shortcuts.
+- Keep the existing BLE service and CLI independent of the selected receiver profile.
+- Add separate Android and iPhone profile modules for the Control Center.
 - Add unit tests for profile selection and shortcut mapping.
 
 **Exit condition:** Android tests remain unchanged and iOS mappings are independently testable.
