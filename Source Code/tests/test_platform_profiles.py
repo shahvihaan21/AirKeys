@@ -3,6 +3,7 @@
 import unittest
 
 from app.platforms import android, ios
+from app.gui import PROFILES
 
 
 class TestPlatformProfiles(unittest.TestCase):
@@ -24,6 +25,11 @@ class TestPlatformProfiles(unittest.TestCase):
                     else:
                         self.assertTrue(feature["help_title"])
                         self.assertTrue(feature["help_text"])
+
+    def test_gui_registers_both_platform_profiles(self):
+        self.assertEqual(set(PROFILES), {"Android", "iPhone"})
+        self.assertIs(PROFILES["Android"], android)
+        self.assertIs(PROFILES["iPhone"], ios)
 
     def test_clipboard_is_the_only_shared_transfer_action(self):
         self.assertEqual(android.FEATURES[1]["id"], "clipboard")
