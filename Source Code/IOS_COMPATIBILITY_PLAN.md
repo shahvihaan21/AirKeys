@@ -52,14 +52,14 @@ Add an explicit receiver profile selector to the Windows-side AirKeys control su
 - **Android** — preserve current behaviour and existing shortcuts.
 - **iOS** — enable only verified iOS-compatible shortcuts and show iOS-specific help.
 
-The desktop Control Center now uses separate Android and iPhone tabs. The iPhone tab is intentionally restricted to the four requested entries:
+The desktop Control Center now asks the user to choose Android or iPhone at launch. Both profiles expose the same four entries, in the same order:
 
 1. **On-screen keyboard** — iOS-specific guidance; no unsupported remote trigger.
 2. **Clipboard** — send plain text from the Windows clipboard to the iPhone (one-way only).
 3. **Voice input** — explain iPhone Dictation setup; no remote microphone activation.
 4. **Emoji keyboard** — explain the iPhone keyboard switch; no shortcut is sent until it is physically verified.
 
-The shared header displays service, connection, and forwarding state. Android shortcuts remain in the Android tab.
+The selected profile controls the descriptions and platform-specific guidance. Clipboard sending uses the shared Windows-to-device text IPC for both profiles. The selected profile is user-chosen; it is not inferred from the Bluetooth connection.
 
 ## 5. Technical boundaries
 
@@ -94,10 +94,11 @@ The shared header displays service, connection, and forwarding state. Android sh
 
 ### Phase 2 — Add the iOS control experience
 
-- Add iOS-specific status and help text to the Windows control surface.
-- Add the lightweight Tkinter Control Center with Android and iPhone tabs.
-- Connect the iPhone Clipboard action to the existing Windows-to-device text IPC.
-- Keep on-screen keyboard, voice input, and emoji keyboard actions as honest iOS guidance until verified HID actions are available.
+- Add the lightweight Tkinter Control Center with a startup Android/iPhone selector.
+- Keep the four menu entries consistent across both platform profiles.
+- Isolate Android and iOS copy, descriptions, and guidance in separate modules under `app/platforms/`.
+- Connect Clipboard in both profiles to the existing Windows-to-device text IPC.
+- Keep on-screen keyboard, voice input, and emoji keyboard actions as honest platform-specific guidance until verified HID actions are available.
 
 **Exit condition:** an iPhone user can understand connection state and available controls without consulting Android instructions.
 
