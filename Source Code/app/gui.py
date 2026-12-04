@@ -23,13 +23,12 @@ RED = "#ff7777"
 BORDER = "#2a3748"
 
 PROFILES = {"Android": android, "iPhone": ios}
-FEATURE_IDS = ("onscreen", "clipboard", "voice", "emoji")
 
 
 def choose_platform(root: tk.Tk, current: str | None = None) -> str | None:
     """Ask which receiver is being controlled. Return None if cancelled."""
     selected = tk.StringVar(value=current or "")
-    dialog = tk.Toplevel(root)
+    dialog = tk.Toplevel()
     dialog.title("Choose your device")
     dialog.configure(bg=BG)
     dialog.resizable(False, False)
