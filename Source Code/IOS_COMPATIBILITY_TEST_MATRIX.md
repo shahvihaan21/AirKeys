@@ -8,7 +8,7 @@
 
 | Item | Value |
 |---|---|
-| iPhone model | iPhone 13 |
+| iPhone model | Not recorded yet |
 | iOS version/build | Not recorded yet |
 | Windows version/build | Not recorded yet |
 | Bluetooth adapter | Not recorded yet |
@@ -21,9 +21,9 @@
 
 | Test | Procedure | Expected observation | Result | Notes |
 |---|---|---|---|---|
-| Pairing | Pair AirKeys from iPhone Bluetooth settings | iPhone recognises a Bluetooth keyboard | Pass (user-reported) | iPhone 13 connected successfully; iOS version/build not recorded. |
+| Pairing | Pair AirKeys from iPhone Bluetooth settings | iPhone recognises a Bluetooth keyboard | Pending | |
 | Reconnect | Disconnect/reconnect after pairing | AirKeys returns to a usable state | Pending | |
-| Ordinary typing | Type letters, numbers, punctuation in Notes | Supported keys appear correctly | Pass (basic typing) | User confirmed basic typing on iPhone 13; detailed key/app coverage remains unrecorded. |
+| Ordinary typing | Type letters, numbers, punctuation in Notes | Supported keys appear correctly | Pending | |
 | Modifier keys | Test Shift, Control, Alt and GUI/Command individually | Behaviour is recorded without assuming desktop semantics | Pending | |
 | Key release | Press and release keys, then disconnect | No key remains logically held | Pending | |
 | Pause/resume | Toggle AirKeys forwarding with F12 | Forwarding stops and resumes predictably | Pending | |

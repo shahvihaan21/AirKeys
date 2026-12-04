@@ -14,7 +14,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 
 ---
 
-> <strong>AirKeys v1.0.0 is published</strong> — This original Windows x64 release remains available, but it predates the current Control Center and recent platform-menu work. The latest source includes those updates; a refreshed installer has not yet been published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device.
+> <strong>AirKey 1.0 is available</strong> — The first public Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
 
 ## ✨ What AirKeys brings to the table
 
@@ -65,21 +65,33 @@ AirKeys keeps the application and development environment separate:
 
 ### Control Center
 
-The current source-code version includes a desktop Control Center. It asks whether the receiver is an **Android device** or an **iPhone**, then provides service controls and live connection status, text and clipboard transfer, keyboard shortcuts, an emoji picker, platform-specific guidance, and recent logs. Start and stop actions run in the background. Generic BLE HID cannot reliably force a phone's software keyboard, dictation, or native emoji panel to open; those controls remain device-side. The published v1.0.0 installer predates this interface; use the source instructions below to run the current UI.
+When you launch **Start AirKeys**, the Control Center first asks whether the receiver is an **Android device** or an **iPhone**. It then displays the same four-item functionality menu for either platform: On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sends Windows text to the phone; the other three entries provide OS-specific instructions because generic BLE HID cannot reliably open system keyboard, dictation, or emoji UI. Use the Control Center's Start AirKeys button to begin BLE advertising.
 
-### Option 1 — Published Windows release
+### Option 1 — Install AirKeys (recommended)
 
-[AirKeys v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
+**Download AirKey 1.0:** [Latest release — v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
-The original release includes an installer, portable ZIP, and SHA-256 checksums:
+The release includes three verified upload assets:
 
-- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-Setup-x64.exe)
-- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-portable-windows-x64.zip)
-- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/SHA256SUMS.txt)
+- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-Setup-x64.exe) — recommended installer.
+- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-portable-windows-x64.zip) — portable build.
+- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/SHA256SUMS.txt) — SHA-256 checksums.
 
-**Important:** v1.0.0 is the original CLI-based build and does not contain the current Control Center or recent Android/iPhone menu updates. The existing release and its assets have been preserved. Use **Option 2** below for the latest functionality; a new installer should be published only after the refreshed build has been tested.
+### Install AirKey 1.0
 
-> New pushes to `main` run the Windows validation and packaging workflow and produce a suggested next version. Releases require your approval and are created as drafts before you publish them. See [Building and releasing AirKeys](Source%20Code/BUILDING.md) for the process. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
+1. Download `AirKeys-Setup-x64.exe` from the latest release.
+2. Run the installer. **Python is not required.**
+3. Leave **Check Bluetooth compatibility now** selected at the end of setup.
+4. Open **Start AirKeys** from the Start Menu and choose Android or iPhone.
+5. Select **Start AirKeys** inside the Control Center to begin BLE advertising.
+6. On your phone, open Bluetooth settings and pair with the AirKeys keyboard.
+7. Open a text field and test typing.
+
+The installer is per-user and does not require administrator privileges. It adds Start Menu shortcuts for starting AirKeys, checking Bluetooth, stopping the service, viewing status, and uninstalling.
+
+**Portable alternative:** Download `AirKeys-portable-windows-x64.zip`, extract the entire folder, run `Check Bluetooth.bat`, then run `Start AirKeys.bat` and choose the receiver platform. Keep the extracted folder intact; the EXE depends on the bundled runtime files beside it.
+
+> Future version tags (`v*`) trigger the GitHub Actions release workflow. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
 
 ### Option 2 — Run from source
 
@@ -139,17 +151,13 @@ Add `--foreground` to `on` to run the service in the current console.
 | `python cli.py type "Hello"` | Send custom text |
 | `python cli.py type --clipboard` | Send clipboard contents |
 
-#### Launch the desktop Control Center
-
-The graphical interface is the recommended way to operate AirKeys:
+Launch the interactive menu with:
 
 ```powershell
-python gui.py
+python run.py
 ```
 
-Use the Control Center to start or stop the BLE service, check connection status, send text or clipboard contents, use shortcuts and emoji, select Android/iPhone guidance, and inspect recent logs.
-
-The command-line interface remains available for diagnostics and automation. Common Windows batch shortcuts are available in `Source Code/scripts/`.
+Common Windows batch shortcuts are available in `Source Code/scripts/`.
 
 ## ⌨️ Keyboard behaviour
 
@@ -178,12 +186,6 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 
 ```text
 AirKeys/
-├── .github/
-│   ├── release.yml
-│   └── workflows/
-│       └── windows-build.yml
-├── Installer/
-│   └── AirKeys.iss
 ├── Source Code/
 │   ├── app/
 │   │   ├── gui.py                 # Shared Control Center UI
@@ -192,17 +194,13 @@ AirKeys/
 │   │       └── ios.py             # iPhone menu and guidance
 │   ├── src/                       # BLE service and HID implementation
 │   ├── tests/
-│   ├── scripts/                   # Windows CLI helper launchers
-│   ├── cli.py                     # Service controls and diagnostics
-│   ├── gui.py                     # Stable Control Center entry point
-│   ├── build.ps1                  # Windows packaging pipeline
+│   ├── scripts/
+│   ├── cli.py
+│   ├── gui.py                     # Stable GUI entry point
+│   ├── PLATFORM_PROFILES.md        # Platform feature ownership and constraints
+│   ├── run.py
 │   ├── requirements.txt
-│   ├── requirements-build.txt
-│   ├── setup.bat
-│   ├── BUILDING.md
-│   ├── IOS_COMPATIBILITY_PLAN.md
-│   ├── IOS_COMPATIBILITY_TEST_MATRIX.md
-│   └── PLATFORM_PROFILES.md
+│   └── setup.bat
 │
 ├── Standalone Application/
 │   ├── Start AirKeys.bat
@@ -224,13 +222,13 @@ The repository includes a Windows packaging pipeline that bundles Python and the
 - **Recommended download:** `AirKeys-Setup-x64.exe` — one installer, no separate Python installation.
 - **Portable option:** `AirKeys-portable-windows-x64.zip` — extract and run; keep the complete folder together.
 - **Integrity file:** `SHA256SUMS.txt` — SHA-256 hashes for the installer and ZIP.
-- **Automated versioning:** every push to `main` runs tests and packaging, then suggests a SemVer increment based on commit messages. No public release is made automatically. To release, manually run the workflow with the approved version; it builds the packages and creates a draft GitHub Release for your final review.
+- **Automated releases:** pushing a version tag (`v*`) after merging to `main` runs tests, builds both packages, calculates checksums, and publishes all three files on the GitHub Release page.
 
 CI reuses its already-installed, pip-cached Python environment for packaging rather than creating a second virtual environment and reinstalling dependencies. Local builds remain isolated in `.venv-build`.
 
 To build locally, install Python 3.10+ and Inno Setup 6, then run `& ".\Source Code\build.ps1"` from the repository root in PowerShell. Use `-SkipInstaller` for the portable ZIP only. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
 
-AirKeys v1.0.0 was built and published before the semi-automatic versioning workflow was introduced. It remains available as the original release. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
+AirKey 1.0 (`v1.0.0`) was built and published after the GitHub Actions workflow completed successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
 
 ## 🔧 Under the hood
 

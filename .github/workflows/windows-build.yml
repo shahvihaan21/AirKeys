@@ -3,13 +3,15 @@ name: Windows build and release
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: "Approved release version (for example 1.1.0). Check the latest main-branch version suggestion first."
+        description: "Release version (without the v prefix)"
         required: true
+        default: "0.1.0"
         type: string
 
 permissions:
@@ -20,14 +22,9 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: read
-    outputs:
-      suggested_version: ${{ steps.version.outputs.suggested_version }}
-      latest_tag: ${{ steps.version.outputs.latest_tag }}
     steps:
-      - name: Check out source and tags
+      - name: Check out source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -37,83 +34,6 @@ jobs:
           cache-dependency-path: |
             Source Code/requirements.txt
             Source Code/requirements-build.txt
-
-      - name: Calculate or validate version
-        id: version
-        shell: pwsh
-        env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-          EVENT_NAME: ${{ github.event_name }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -ne 'refs/heads/main') {
-            throw 'Release approval runs must be started from the main branch.'
-          }
-          git fetch --force --tags origin
-
-          $latestTag = git tag --list 'v[0-9]*' --sort=-version:refname | Select-Object -First 1
-          if (-not $latestTag) {
-            $latestTag = 'v0.0.0'
-            $baseVersion = '0.0.0'
-          } else {
-            $baseVersion = $latestTag.Substring(1)
-          }
-
-          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
-            $version = $env:REQUESTED_VERSION.Trim()
-            if ($version -notmatch '^\d+\.\d+\.\d+$') {
-              throw "Release version must use MAJOR.MINOR.PATCH (for example 1.1.0). Received: '$version'."
-            }
-            $existingTag = git ls-remote --tags origin "refs/tags/v$version" "refs/tags/v$version^{}"
-            if ($LASTEXITCODE -ne 0) { throw 'Could not check remote tags.' }
-            if ($existingTag) { throw "Tag v$version already exists. Existing tags and releases are never overwritten." }
-            $suggestedVersion = $version
-            $buildVersion = $version
-            $reason = 'Manually approved release version'
-          } else {
-            $major, $minor, $patch = $baseVersion.Split('.') | ForEach-Object { [int]$_ }
-            $range = if ($latestTag -eq 'v0.0.0') { 'HEAD' } else { "$latestTag..HEAD" }
-            $messages = git log $range --pretty=format:%s%n%b
-            if ($LASTEXITCODE -ne 0) { throw 'Could not inspect commits since the latest version tag.' }
-
-            if ($messages -match '(?m)^BREAKING CHANGE:|^[^\r\n]*!:' ) {
-              $major++; $minor = 0; $patch = 0
-              $reason = 'Breaking change detected in commit messages'
-            } elseif ($messages -match '(?m)^feat(\([^\r\n)]*\))?:') {
-              $minor++; $patch = 0
-              $reason = 'Feature commit detected'
-            } else {
-              $patch++
-              $reason = 'Patch increment (fixes, maintenance, or unclassified commits)'
-            }
-
-            $suggestedVersion = "$major.$minor.$patch"
-            $buildVersion = "0.0.0-ci.$env:RUN_NUMBER"
-          }
-
-          "latest_tag=$latestTag" >> $env:GITHUB_OUTPUT
-          "suggested_version=$suggestedVersion" >> $env:GITHUB_OUTPUT
-          "build_version=$buildVersion" >> $env:GITHUB_OUTPUT
-          "reason=$reason" >> $env:GITHUB_OUTPUT
-
-          @(
-            "# AirKeys version suggestion"
-            ""
-            "- Latest stable tag: $latestTag"
-            "- Suggested next version: $suggestedVersion"
-            "- Reason: $reason"
-            "- Build version: $buildVersion"
-            ""
-            "This is a suggestion only. No public release was created by this push."
-            "To approve it, run the Windows build and release workflow manually on main and enter $suggestedVersion."
-          ) | Set-Content -LiteralPath "$env:GITHUB_WORKSPACE\VERSION-SUGGESTION.txt" -Encoding utf8
-
-          Write-Host "Latest tag: $latestTag"
-          Write-Host "Suggested next version: $suggestedVersion ($reason)"
-          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
-            Write-Host "Approved release build: $buildVersion"
-          }
 
       - name: Install dependencies
         working-directory: Source Code
@@ -131,22 +51,27 @@ jobs:
 
       - name: Install and locate Inno Setup
         id: inno-setup
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+
           choco install innosetup --yes --no-progress
           $chocoExitCode = $LASTEXITCODE
           if ($chocoExitCode -notin @(0, 1641, 3010)) {
             throw "Chocolatey failed to install or verify Inno Setup (exit code $chocoExitCode)."
           }
 
+          # Prefer the real compiler in the standard Inno Setup install folder.
+          # GetFolderPath avoids the fragile $env:ProgramFiles(x86) interpolation.
           $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
           $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
           $candidates = @(
             (Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'),
             (Join-Path $programFiles 'Inno Setup 6\ISCC.exe')
           )
+
+          # Chocolatey creates this shim after registering the installed compiler.
           if ($env:ChocolateyInstall) {
             $candidates += (Join-Path $env:ChocolateyInstall 'bin\ISCC.exe')
           }
@@ -158,6 +83,8 @@ jobs:
               break
             }
           }
+
+          # Last resort: resolve the executable from PATH and use its full path.
           if (-not $iscc) {
             $command = Get-Command -Name ISCC.exe -CommandType Application -ErrorAction SilentlyContinue |
               Select-Object -First 1
@@ -165,30 +92,62 @@ jobs:
               $iscc = (Resolve-Path -LiteralPath $command.Path).Path
             }
           }
+
           if (-not $iscc -or -not (Test-Path -LiteralPath $iscc -PathType Leaf)) {
-            throw "Inno Setup compiler ISCC.exe was not found. Checked: $($candidates -join '; ')"
+            $checked = ($candidates -join '; ')
+            throw "Inno Setup compiler ISCC.exe was not found as a file. Checked: $checked"
+          }
+
+          Write-Host "Resolved Inno Setup compiler: $iscc"
+          if (-not $env:GITHUB_OUTPUT) {
+            throw 'GITHUB_OUTPUT is unavailable; cannot pass the compiler path to the installer step.'
           }
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "iscc_path=$iscc" -Encoding utf8
 
       - name: Build installer
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           ISCC_PATH: ${{ steps.inno-setup.outputs.iscc_path }}
-          BUILD_VERSION: ${{ steps.version.outputs.build_version }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not $env:ISCC_PATH -or -not (Test-Path -LiteralPath $env:ISCC_PATH -PathType Leaf)) {
-            throw "ISCC_PATH is missing or invalid: '$env:ISCC_PATH'."
+
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+            # Accept vMAJOR.MINOR tags by normalizing them to vMAJOR.MINOR.0.
+            $versionParts = $version.Split('.')
+            if ($versionParts.Count -eq 2) {
+              $version = $version + '.0'
+            }
+          } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $version = $env:RELEASE_VERSION
+          } else {
+            # Main-branch builds validate packaging but are never published.
+            $version = "0.1.0-ci.$env:GITHUB_RUN_NUMBER"
           }
-          & $env:ISCC_PATH "/DMyAppVersion=$env:BUILD_VERSION" 'Installer\AirKeys.iss'
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
+            throw "Invalid release version: $version"
+          }
+
+          if (-not $env:ISCC_PATH -or -not (Test-Path -LiteralPath $env:ISCC_PATH -PathType Leaf)) {
+            throw "ISCC_PATH is missing or invalid. Resolved step output: '$env:ISCC_PATH'. Check the Inno Setup installation step."
+          }
+
+          Write-Host "Compiling Installer\AirKeys.iss with: $env:ISCC_PATH"
+          & $env:ISCC_PATH "/DMyAppVersion=$version" 'Installer\AirKeys.iss'
+          $isccExitCode = $LASTEXITCODE
+          if ($isccExitCode -ne 0) {
+            throw "Inno Setup compilation failed with exit code $isccExitCode."
+          }
+
           if (-not (Test-Path -LiteralPath 'artifacts\AirKeys-Setup-x64.exe' -PathType Leaf)) {
-            throw 'Installer was not created.'
+            throw 'Inno Setup returned success but did not create artifacts\AirKeys-Setup-x64.exe.'
           }
 
       - name: Create checksums
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -196,22 +155,19 @@ jobs:
             'artifacts/AirKeys-Setup-x64.exe',
             'artifacts/AirKeys-portable-windows-x64.zip'
           )
+
           foreach ($path in $expectedFiles) {
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
               throw "Expected release artifact is missing: $path"
             }
           }
+
           $lines = foreach ($path in $expectedFiles) {
             $file = Get-Item -LiteralPath $path
             $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($file.Name)"
           }
           $lines | Set-Content -LiteralPath 'artifacts\SHA256SUMS.txt' -Encoding ascii
-
-      - name: Include version suggestion in CI artifacts
-        if: github.event_name == 'push'
-        shell: pwsh
-        run: Copy-Item -LiteralPath 'VERSION-SUGGESTION.txt' -Destination 'artifacts\VERSION-SUGGESTION.txt' -Force
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -220,9 +176,8 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 14
-
-  publish-draft-release:
-    if: github.event_name == 'workflow_dispatch'
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: test-and-package
     runs-on: ubuntu-latest
     permissions:
@@ -233,15 +188,14 @@ jobs:
         with:
           name: AirKeys-Windows-x64
           path: artifacts
-
-      - name: Create draft GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: AirKeys v${{ inputs.version }}
+          tag_name: ${{ github.ref_name }}
+          target_commitish: main
+          name: AirKeys ${{ github.ref_name }}
           generate_release_notes: true
-          draft: true
+          draft: false
           prerelease: false
           files: |
             artifacts/AirKeys-Setup-x64.exe
