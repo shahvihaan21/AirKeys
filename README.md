@@ -63,7 +63,11 @@ AirKeys keeps the application and development environment separate:
 | `Standalone Application/` | Running a packaged Windows build | No, if the complete build is present |
 | `Source Code/` | Developing, testing, or running from source | Yes |
 
-### Control Center\n\nThe Windows package includes **AirKeys Control Center**, a desktop interface with separate Android and iPhone tabs. The iPhone tab is intentionally limited to On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sending is functional; the other iPhone options provide honest iOS-specific guidance until their remote actions are verified on a physical device.\n\n### Option 1 — Install AirKeys (recommended)
+### Control Center
+
+The Windows package includes **AirKeys Control Center**, a desktop interface with separate Android and iPhone tabs. The iPhone tab is intentionally limited to On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sending is functional; the other iPhone options provide honest iOS-specific guidance until their remote actions are verified on a physical device.
+
+### Option 1 — Install AirKeys (recommended)
 
 **Download AirKey 1.0:** [Latest release — v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
