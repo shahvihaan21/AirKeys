@@ -197,6 +197,7 @@ AirKeys/
 │   ├── scripts/
 │   ├── cli.py
 │   ├── gui.py                     # Stable GUI entry point
+│   ├── PLATFORM_PROFILES.md        # Platform feature ownership and constraints
 │   ├── run.py
 │   ├── requirements.txt
 │   └── setup.bat
