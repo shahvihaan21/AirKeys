@@ -8,9 +8,9 @@ The recommended installation path is the GitHub Release installer:
 2. Download `AirKeys-Setup-x64.exe`.
 3. Run the installer. Python is not required.
 4. Run the Bluetooth compatibility check when prompted.
-5. Launch **Start AirKeys** from the Start Menu. The Control Center asks whether the receiver is Android or iPhone before showing its four-item menu. Start the BLE service from the Control Center, then pair the receiving device.
+5. Launch **Start AirKeys** from the Start Menu. The desktop Control Center opens with service controls, live connection status, text/clipboard/shortcut tools, an emoji picker, platform-specific phone guidance, and recent logs. Pair the receiving device from its Bluetooth settings.
 
-The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The primary **Start AirKeys.bat** launcher opens the Control Center and asks you to select Android or iPhone. You can also use **Start AirKeys Control Center.bat**; both launch the same interface.
+The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The primary **Start AirKeys.bat** launcher opens the Control Center. You can also use **Start AirKeys Control Center.bat**; both launch the same interface.
 
 ## Local build
 
