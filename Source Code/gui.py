@@ -32,8 +32,8 @@ class AirKeysControlCenter:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("AirKeys Control Center")
-        self.root.geometry("760x620")
-        self.root.minsize(680, 560)
+        self.root.geometry("800x760")
+        self.root.minsize(720, 680)
         self.root.configure(bg=BG)
         self._refresh_after_id = None
         self._configure_style()
