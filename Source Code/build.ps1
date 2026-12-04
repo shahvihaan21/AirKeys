@@ -60,7 +60,13 @@ try {
     if (-not $SkipInstaller) {
         $Iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
         if (-not $Iscc) { throw "Inno Setup compiler (ISCC.exe) was not found. Install Inno Setup or pass -SkipInstaller." }
-        & $Iscc.Source (Join-Path $RepoRoot "Installer\AirKeys.iss")
+        # Keep locally built installer metadata aligned with the source version.
+        $VersionLine = Select-String -Path (Join-Path $SourceDir "src\__init__.py") -Pattern '^__version__\s*=\s*"([^"]+)"'
+        if (-not $VersionLine -or -not $VersionLine.Matches[0].Success) {
+            throw "Could not read __version__ from src\__init__.py."
+        }
+        $AppVersion = $VersionLine.Matches[0].Groups[1].Value
+        & $Iscc.Source "/DMyAppVersion=$AppVersion" (Join-Path $RepoRoot "Installer\AirKeys.iss")
         if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
     }
     Write-Host "Build completed. Output: $ArtifactsDir" -ForegroundColor Green
