@@ -417,7 +417,7 @@ class AirKeysControlCenter:
             def finish():
                 self._set_busy(False)
                 if error:
-                    result_text = f"{result}\\n\\n{error}"
+                    result_text = f"{result}\n\n{error}"
                 else:
                     result_text = result or ("Bluetooth check completed." if code == 0
                                              else "Bluetooth check failed.")
