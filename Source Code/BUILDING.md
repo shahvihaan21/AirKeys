@@ -10,7 +10,7 @@ The recommended installation path is the GitHub Release installer:
 4. Run the Bluetooth compatibility check when prompted.
 5. Launch **Start AirKeys** from the Start Menu and pair the receiving device.
 
-The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together.
+The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The package includes **AirKeys Control Center**, a separate desktop interface with Android and iPhone tabs. Launch it from the Start Menu or run `Start AirKeys Control Center.bat` from the extracted folder.
 
 ## Local build
 
@@ -24,7 +24,7 @@ To build only the portable ZIP without Inno Setup:
 
     & ".\Source Code\build.ps1" -SkipInstaller
 
-The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates a PyInstaller one-folder bundle, smoke-tests the executable, and stages the result under `artifacts/`. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable.
+The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates the CLI and windowed Control Center PyInstaller one-folder bundles, smoke-tests the CLI executable, and stages both applications under `artifacts/`. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable. The Control Center is packaged separately under `ControlCenter/` so its GUI runtime does not interfere with the CLI executable.
 
 ## CI and release process
 
