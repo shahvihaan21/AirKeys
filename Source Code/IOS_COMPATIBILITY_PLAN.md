@@ -1,6 +1,6 @@
 # iOS Compatibility & Productivity Plan
 
-**Status:** Planned — no iOS-specific implementation has been added yet.  
+**Status:** Control Center implementation added on a feature branch; Windows packaging and physical-device validation are pending.  
 **Scope:** Windows AirKeys sender experience when the receiving host is an iPhone or iPad.  
 **Principle:** Preserve the existing Android experience. Do not advertise Android keyboard-menu features as available on iOS unless they are verified on a real iPhone.
 
@@ -48,18 +48,17 @@ Android behaviour must remain unchanged.
 
 Add an explicit receiver profile selector to the Windows-side AirKeys control surface:
 
-- **Automatic / Generic HID** — current default; no assumptions about the receiver OS.
-- **Android** — preserve current behaviour and existing shortcuts.
-- **iOS** — enable only verified iOS-compatible shortcuts and show iOS-specific help.
+- **Android** — show Android-specific descriptions and keyboard guidance.
+- **iPhone** — show iOS-specific descriptions and keyboard guidance.
 
-The iOS profile should include:
+The desktop Control Center now asks the user to choose Android or iPhone at launch. Both profiles expose the same four entries, in the same order:
 
-1. Connection state: advertising, connected, disconnected, and last send error.
-2. Forwarding state with clear Pause / Resume control.
-3. A compact shortcut panel containing only verified actions.
-4. A compatibility/help panel for settings, emoji, dictation, symbols, and keyboard switching.
-5. A visible "Not supported by iOS/HID" explanation for clipboard-panel invocation, arbitrary system UI launch, and unsupported actions.
-6. A reset-to-default option so profile selection cannot permanently alter Android behaviour.
+1. **On-screen keyboard** — platform-specific guidance; no unsupported remote trigger.
+2. **Clipboard** — send plain text from the Windows clipboard to the selected receiver (one-way only).
+3. **Voice input** — explain Android voice typing or iPhone Dictation; no remote microphone activation.
+4. **Emoji keyboard** — explain the selected phone keyboard's emoji switch; no unverified shortcut is sent.
+
+The selected profile controls the descriptions and platform-specific guidance. Clipboard sending uses the shared Windows-to-device text IPC for both profiles. The selected profile is user-chosen; it is not inferred from the Bluetooth connection.
 
 ## 5. Technical boundaries
 
@@ -86,18 +85,19 @@ The iOS profile should include:
 ### Phase 1 — Separate platform profiles
 
 - Introduce a small platform-profile/configuration layer.
-- Keep the current Android/default shortcut mappings unchanged.
-- Add an iOS profile with only verified shortcuts.
+- Keep the existing BLE service and CLI independent of the selected receiver profile.
+- Add separate Android and iPhone profile modules for the Control Center.
 - Add unit tests for profile selection and shortcut mapping.
 
 **Exit condition:** Android tests remain unchanged and iOS mappings are independently testable.
 
 ### Phase 2 — Add the iOS control experience
 
-- Add iOS-specific status and help text to the Windows control surface.
-- Expose Pause/Resume and a compact verified shortcut panel.
-- Explain unsupported actions rather than displaying non-functional buttons.
-- Keep the experience lightweight; do not add a heavy GUI framework solely for this profile.
+- Add the lightweight Tkinter Control Center with a startup Android/iPhone selector.
+- Keep the four menu entries consistent across both platform profiles.
+- Isolate Android and iOS copy, descriptions, and guidance in separate modules under `app/platforms/`.
+- Connect Clipboard in both profiles to the existing Windows-to-device text IPC.
+- Keep on-screen keyboard, voice input, and emoji keyboard actions as honest platform-specific guidance until verified HID actions are available.
 
 **Exit condition:** an iPhone user can understand connection state and available controls without consulting Android instructions.
 

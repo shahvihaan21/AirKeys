@@ -38,9 +38,19 @@ try {
     $BuiltExe = Join-Path $SourceDir "dist\AirKeys\AirKeys.exe"
     & $BuiltExe --help
     if ($LASTEXITCODE -ne 0) { throw "Packaged executable smoke test failed." }
+
+    # Build a separate windowed desktop control centre. The same executable
+    # can relaunch itself with __service__ to host the BLE service process.
+    & $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name AirKeys-ControlCenter --collect-all pynput --collect-submodules winrt --add-data "src;src" gui.py
+    if ($LASTEXITCODE -ne 0) { throw "Control Center packaging failed." }
+    $BuiltGui = Join-Path $SourceDir "dist\AirKeys-ControlCenter\AirKeys-ControlCenter.exe"
+    if (-not (Test-Path $BuiltGui)) { throw "Control Center executable was not produced." }
     if (Test-Path $BundleDir) { Remove-Item $BundleDir -Recurse -Force }
     New-Item -ItemType Directory -Path $BundleDir -Force | Out-Null
     Copy-Item (Join-Path $SourceDir "dist\AirKeys\*") $BundleDir -Recurse -Force
+    $ControlCenterDir = Join-Path $BundleDir "ControlCenter"
+    New-Item -ItemType Directory -Path $ControlCenterDir -Force | Out-Null
+    Copy-Item (Join-Path $SourceDir "dist\AirKeys-ControlCenter\*") $ControlCenterDir -Recurse -Force
     $LauncherDir = Join-Path $RepoRoot "Standalone Application"
     Get-ChildItem $LauncherDir -Filter "*.bat" | Copy-Item -Destination $BundleDir -Force
     Copy-Item (Join-Path $RepoRoot "README.md") (Join-Path $BundleDir "README-AirKeys.md") -Force
