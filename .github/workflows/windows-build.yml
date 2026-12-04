@@ -47,6 +47,9 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -ne 'refs/heads/main') {
+            throw 'Release approval runs must be started from the main branch.'
+          }
           git fetch --force --tags origin
 
           $latestTag = git tag --list 'v[0-9]*' --sort=-version:refname | Select-Object -First 1
