@@ -91,7 +91,7 @@ def main() -> int:
             f"A setup command failed (exit code {exc.returncode}). "
             "Check your internet connection and Python installation."
         )
-    except (OSError, venv.EnvBuilder) as exc:
+    except Exception as exc:
         return stop(f"Could not prepare or start AirKeys: {exc}")
 
 
