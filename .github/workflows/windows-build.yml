@@ -109,6 +109,7 @@ jobs:
             "To approve it, run the Windows build and release workflow manually on main and enter $suggestedVersion."
           ) | Set-Content -LiteralPath "$env:GITHUB_WORKSPACE\VERSION-SUGGESTION.txt" -Encoding utf8
 
+          Get-Content -LiteralPath "$env:GITHUB_WORKSPACE\VERSION-SUGGESTION.txt" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host "Latest tag: $latestTag"
           Write-Host "Suggested next version: $suggestedVersion ($reason)"
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
