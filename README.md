@@ -91,7 +91,7 @@ The installer is per-user and does not require administrator privileges. It adds
 
 **Portable alternative:** Download `AirKeys-portable-windows-x64.zip`, extract the entire folder, run `Check Bluetooth.bat`, then run `Start AirKeys.bat` and choose the receiver platform. Keep the extracted folder intact; the EXE depends on the bundled runtime files beside it.
 
-> Future version tags (`v*`) trigger the GitHub Actions release workflow. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
+> New pushes to `main` run the Windows validation and packaging workflow and produce a suggested next version. Releases require your approval and are created as drafts before you publish them. See [Building and releasing AirKeys](Source%20Code/BUILDING.md) for the process. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
 
 ### Option 2 — Run from source
 
@@ -222,13 +222,13 @@ The repository includes a Windows packaging pipeline that bundles Python and the
 - **Recommended download:** `AirKeys-Setup-x64.exe` — one installer, no separate Python installation.
 - **Portable option:** `AirKeys-portable-windows-x64.zip` — extract and run; keep the complete folder together.
 - **Integrity file:** `SHA256SUMS.txt` — SHA-256 hashes for the installer and ZIP.
-- **Automated releases:** pushing a version tag (`v*`) after merging to `main` runs tests, builds both packages, calculates checksums, and publishes all three files on the GitHub Release page.
+- **Automated versioning:** every push to `main` runs tests and packaging, then suggests a SemVer increment based on commit messages. No public release is made automatically. To release, manually run the workflow with the approved version; it builds the packages and creates a draft GitHub Release for your final review.
 
 CI reuses its already-installed, pip-cached Python environment for packaging rather than creating a second virtual environment and reinstalling dependencies. Local builds remain isolated in `.venv-build`.
 
 To build locally, install Python 3.10+ and Inno Setup 6, then run `& ".\Source Code\build.ps1"` from the repository root in PowerShell. Use `-SkipInstaller` for the portable ZIP only. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
 
-AirKey 1.0 (`v1.0.0`) was built and published after the GitHub Actions workflow completed successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
+AirKeys v1.0.0 was built and published before the semi-automatic versioning workflow was introduced. It remains available as the original release. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
 
 ## 🔧 Under the hood
 
