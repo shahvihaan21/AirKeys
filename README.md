@@ -14,7 +14,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 
 ---
 
-> <strong>AirKey 1.0 is available</strong> — The first public Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
+> <strong>AirKeys v1.0.0 is published</strong> — This original Windows x64 release remains available, but it predates the current Control Center and recent platform-menu work. The latest source includes those updates; a refreshed installer has not yet been published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device.
 
 ## ✨ What AirKeys brings to the table
 
@@ -65,31 +65,19 @@ AirKeys keeps the application and development environment separate:
 
 ### Control Center
 
-When you launch **Start AirKeys**, the desktop Control Center asks whether the receiver is an **Android device** or an **iPhone**. Its tabs provide an overview with service controls and live connection status, a typing workspace for custom text, Windows clipboard transfer, quick keyboard shortcuts and an in-app emoji picker, platform-specific phone guidance, and recent service logs. Start and stop actions run in the background so the window remains responsive. Generic BLE HID still cannot reliably force a phone's software keyboard, dictation or native emoji panel to open; those controls remain device-side.
+The current source-code version includes a desktop Control Center. It asks whether the receiver is an **Android device** or an **iPhone**, then provides service controls and live connection status, text and clipboard transfer, keyboard shortcuts, an emoji picker, platform-specific guidance, and recent logs. Start and stop actions run in the background. Generic BLE HID cannot reliably force a phone's software keyboard, dictation, or native emoji panel to open; those controls remain device-side. The published v1.0.0 installer predates this interface; use the source instructions below to run the current UI.
 
-### Option 1 — Install AirKeys (recommended)
+### Option 1 — Published Windows release
 
-**Download AirKey 1.0:** [Latest release — v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
+[AirKeys v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
-The release includes three verified upload assets:
+The original release includes an installer, portable ZIP, and SHA-256 checksums:
 
-- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-Setup-x64.exe) — recommended installer.
-- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-portable-windows-x64.zip) — portable build.
-- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/SHA256SUMS.txt) — SHA-256 checksums.
+- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-Setup-x64.exe)
+- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-portable-windows-x64.zip)
+- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/SHA256SUMS.txt)
 
-### Install AirKey 1.0
-
-1. Download `AirKeys-Setup-x64.exe` from the latest release.
-2. Run the installer. **Python is not required.**
-3. Leave **Check Bluetooth compatibility now** selected at the end of setup.
-4. Open **Start AirKeys** from the Start Menu and choose Android or iPhone.
-5. Select **Start AirKeys** inside the Control Center to begin BLE advertising.
-6. On your phone, open Bluetooth settings and pair with the AirKeys keyboard.
-7. Open a text field and test typing.
-
-The installer is per-user and does not require administrator privileges. It adds Start Menu shortcuts for starting AirKeys, checking Bluetooth, stopping the service, viewing status, and uninstalling.
-
-**Portable alternative:** Download `AirKeys-portable-windows-x64.zip`, extract the entire folder, run `Check Bluetooth.bat`, then run `Start AirKeys.bat` and choose the receiver platform. Keep the extracted folder intact; the EXE depends on the bundled runtime files beside it.
+**Important:** v1.0.0 is the original CLI-based build and does not contain the current Control Center or recent Android/iPhone menu updates. The existing release and its assets have been preserved. Use **Option 2** below for the latest functionality; a new installer should be published only after the refreshed build has been tested.
 
 > New pushes to `main` run the Windows validation and packaging workflow and produce a suggested next version. Releases require your approval and are created as drafts before you publish them. See [Building and releasing AirKeys](Source%20Code/BUILDING.md) for the process. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
 
@@ -198,13 +186,17 @@ AirKeys/
 │   │       └── ios.py             # iPhone menu and guidance
 │   ├── src/                       # BLE service and HID implementation
 │   ├── tests/
-│   ├── scripts/
-│   ├── cli.py
-│   ├── gui.py                     # Stable GUI entry point
-│   ├── PLATFORM_PROFILES.md        # Platform feature ownership and constraints
-│   ├── run.py
+│   ├── scripts/                   # Windows CLI helper launchers
+│   ├── cli.py                     # Service controls and diagnostics
+│   ├── gui.py                     # Stable Control Center entry point
+│   ├── build.ps1                  # Windows packaging pipeline
 │   ├── requirements.txt
-│   └── setup.bat
+│   ├── requirements-build.txt
+│   ├── setup.bat
+│   ├── BUILDING.md
+│   ├── IOS_COMPATIBILITY_PLAN.md
+│   ├── IOS_COMPATIBILITY_TEST_MATRIX.md
+│   └── PLATFORM_PROFILES.md
 │
 ├── Standalone Application/
 │   ├── Start AirKeys.bat
