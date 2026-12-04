@@ -1,6 +1,6 @@
 # iOS Compatibility & Productivity Plan
 
-**Status:** Planned — no iOS-specific implementation has been added yet.  
+**Status:** Control Center implementation added on a feature branch; Windows packaging and physical-device validation are pending.  
 **Scope:** Windows AirKeys sender experience when the receiving host is an iPhone or iPad.  
 **Principle:** Preserve the existing Android experience. Do not advertise Android keyboard-menu features as available on iOS unless they are verified on a real iPhone.
 
@@ -52,14 +52,14 @@ Add an explicit receiver profile selector to the Windows-side AirKeys control su
 - **Android** — preserve current behaviour and existing shortcuts.
 - **iOS** — enable only verified iOS-compatible shortcuts and show iOS-specific help.
 
-The iOS profile should include:
+The desktop Control Center now uses separate Android and iPhone tabs. The iPhone tab is intentionally restricted to the four requested entries:
 
-1. Connection state: advertising, connected, disconnected, and last send error.
-2. Forwarding state with clear Pause / Resume control.
-3. A compact shortcut panel containing only verified actions.
-4. A compatibility/help panel for settings, emoji, dictation, symbols, and keyboard switching.
-5. A visible "Not supported by iOS/HID" explanation for clipboard-panel invocation, arbitrary system UI launch, and unsupported actions.
-6. A reset-to-default option so profile selection cannot permanently alter Android behaviour.
+1. **On-screen keyboard** — iOS-specific guidance; no unsupported remote trigger.
+2. **Clipboard** — send plain text from the Windows clipboard to the iPhone (one-way only).
+3. **Voice input** — explain iPhone Dictation setup; no remote microphone activation.
+4. **Emoji keyboard** — explain the iPhone keyboard switch; no shortcut is sent until it is physically verified.
+
+The shared header displays service, connection, and forwarding state. Android shortcuts remain in the Android tab.
 
 ## 5. Technical boundaries
 
@@ -95,9 +95,9 @@ The iOS profile should include:
 ### Phase 2 — Add the iOS control experience
 
 - Add iOS-specific status and help text to the Windows control surface.
-- Expose Pause/Resume and a compact verified shortcut panel.
-- Explain unsupported actions rather than displaying non-functional buttons.
-- Keep the experience lightweight; do not add a heavy GUI framework solely for this profile.
+- Add the lightweight Tkinter Control Center with Android and iPhone tabs.
+- Connect the iPhone Clipboard action to the existing Windows-to-device text IPC.
+- Keep on-screen keyboard, voice input, and emoji keyboard actions as honest iOS guidance until verified HID actions are available.
 
 **Exit condition:** an iPhone user can understand connection state and available controls without consulting Android instructions.
 
