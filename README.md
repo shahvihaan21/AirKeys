@@ -65,7 +65,7 @@ AirKeys keeps the application and development environment separate:
 
 ### Control Center
 
-When you launch **Start AirKeys**, the Control Center first asks whether the receiver is an **Android device** or an **iPhone**. It then displays the same four-item functionality menu for either platform: On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sends Windows text to the phone; the other three entries provide OS-specific instructions because generic BLE HID cannot reliably open system keyboard, dictation, or emoji UI. Use the Control Center's Start AirKeys button to begin BLE advertising.
+When you launch **Start AirKeys**, the desktop Control Center asks whether the receiver is an **Android device** or an **iPhone**. Its tabs provide an overview with service controls and live connection status, a typing workspace for custom text, Windows clipboard transfer, quick keyboard shortcuts and an in-app emoji picker, platform-specific phone guidance, and recent service logs. Start and stop actions run in the background so the window remains responsive. Generic BLE HID still cannot reliably force a phone's software keyboard, dictation or native emoji panel to open; those controls remain device-side.
 
 ### Option 1 — Install AirKeys (recommended)
 
