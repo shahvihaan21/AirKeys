@@ -35,6 +35,7 @@ class AirKeysControlCenter:
         self.root.geometry("760x620")
         self.root.minsize(680, 560)
         self.root.configure(bg=BG)
+        self._refresh_after_id = None
         self._configure_style()
         self._build()
         self.refresh_status()
@@ -224,6 +225,12 @@ class AirKeysControlCenter:
             parent=self.root)
 
     def refresh_status(self):
+        if self._refresh_after_id is not None:
+            try:
+                self.root.after_cancel(self._refresh_after_id)
+            except tk.TclError:
+                pass
+        self._refresh_after_id = None
         pid = cli.get_current_pid()
         state = cli.get_runtime_state() if pid else None
         if not pid:
@@ -238,7 +245,7 @@ class AirKeysControlCenter:
                 connection = "Advertising · Waiting for a device to connect"
             forwarding = "Forwarding active" if not state or state.get("forwarding_enabled", True) else "Forwarding paused (F12)"
             self.connection_value.configure(text=f"{connection}   |   {forwarding}")
-        self.root.after(1800, self.refresh_status)
+        self._refresh_after_id = self.root.after(1800, self.refresh_status)
 
 
 def main():
