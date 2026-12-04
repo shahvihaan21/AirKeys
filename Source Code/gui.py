@@ -1,23 +1,12 @@
 #!/usr/bin/env python3
-"""AirKeys desktop control centre (Windows 10/11)."""
-from __future__ import annotations
+"""Stable Control Center entry point used by the source launcher and PyInstaller."""
 
-import contextlib
-import io
-import sys
-import tkinter as tk
-from tkinter import messagebox, ttk
-
-import cli
-
-# The packaged GUI executable also hosts the background BLE service process.
-# cli.cmd_on() relaunches this executable with the internal __service__ argument.
-if len(sys.argv) > 1 and sys.argv[1] == "__service__":
-    cli.main()
-    raise SystemExit(0)
+from app.gui import main
 
 
-BG = "#10151d"
+if __name__ == "__main__":
+    main()
+
 PANEL = "#171f2b"
 PANEL_ALT = "#1d2938"
 TEXT = "#edf2f7"
