@@ -33,7 +33,6 @@ def choose_platform(root: tk.Tk, current: str | None = None) -> str | None:
     dialog.title("Choose your device")
     dialog.configure(bg=BG)
     dialog.resizable(False, False)
-    dialog.transient(root)
     dialog.grab_set()
 
     tk.Label(dialog, text="What are you connecting to?", bg=BG, fg=TEXT,
