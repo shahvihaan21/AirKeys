@@ -1,6 +1,6 @@
 # iOS Compatibility & Productivity Plan
 
-**Status:** Control Center implementation added on a feature branch; Windows packaging and physical-device validation are pending.  
+**Status:** Control Center and platform profiles are merged into main; refreshed Windows packaging and broader physical-device validation are pending.  
 **Scope:** Windows AirKeys sender experience when the receiving host is an iPhone or iPad.  
 **Principle:** Preserve the existing Android experience. Do not advertise Android keyboard-menu features as available on iOS unless they are verified on a real iPhone.
 
