@@ -153,6 +153,7 @@ class AirKeysControlCenter:
                                       style="Danger.TButton", command=self.stop_service)
         self.stop_button.pack(side="left", padx=(9, 0))
         ttk.Button(actions, text="↻  Refresh", command=self.refresh_status).pack(side="right")
+        ttk.Button(actions, text="Restart", command=self.restart_service).pack(side="right", padx=(0, 8))
 
         self.tabs = ttk.Notebook(self.root)
         self.tabs.pack(fill="both", expand=True, padx=28, pady=(0, 24))
@@ -255,6 +256,13 @@ class AirKeysControlCenter:
                               padx=(0, 6), pady=4)
         for column in range(4):
             shortcut_grid.grid_columnconfigure(column, weight=1)
+        custom = tk.Frame(shortcuts, bg=PANEL)
+        custom.pack(fill="x", pady=(9, 0))
+        tk.Label(custom, text="Custom shortcut", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 9)).pack(side="left")
+        self.custom_shortcut = tk.StringVar()
+        ttk.Entry(custom, textvariable=self.custom_shortcut, width=24).pack(side="left", padx=8)
+        ttk.Button(custom, text="Send", command=self.send_custom_shortcut).pack(side="left")
 
     def _build_activity(self):
         wrap = tk.Frame(self.activity_tab, bg=BG)
@@ -263,6 +271,7 @@ class AirKeysControlCenter:
         heading.pack(fill="x")
         tk.Label(heading, text="Service activity", bg=BG, fg=TEXT,
                  font=("Segoe UI", 18, "bold")).pack(side="left")
+        ttk.Button(heading, text="Bluetooth diagnostics", command=self.run_diagnostics).pack(side="right", padx=(8, 0))
         ttk.Button(heading, text="Refresh logs", command=self.refresh_logs).pack(side="right")
         self.log_view = tk.Text(wrap, bg="#0d1520", fg="#c5d3e4", insertbackground=TEXT,
                                 relief="flat", wrap="word", state="disabled",
@@ -380,6 +389,52 @@ class AirKeysControlCenter:
             self.connection_value.configure(text=f"Clipboard text queued · {len(text)} characters.")
         else:
             messagebox.showwarning("Clipboard", message, parent=self.root)
+
+    def restart_service(self):
+        self._run_background(cli.cmd_restart, "AirKeys restart requested.")
+
+    def send_custom_shortcut(self):
+        combo = self.custom_shortcut.get().strip()
+        if not combo:
+            messagebox.showinfo("Custom shortcut", "Enter a shortcut such as ctrl+shift+z.",
+                                parent=self.root)
+            return
+        self.send_shortcut(combo)
+
+    def run_diagnostics(self):
+        if self._busy:
+            return
+        self._set_busy(True)
+        def worker():
+            output = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    code = cli.cmd_check()
+                result = output.getvalue().strip() or "Bluetooth check completed."
+                error = None
+            except Exception as exc:
+                code, result, error = 1, output.getvalue().strip(), str(exc)
+            def finish():
+                self._set_busy(False)
+                if error:
+                    result_text = f"{result}\\n\\n{error}"
+                else:
+                    result_text = result or ("Bluetooth check completed." if code == 0
+                                             else "Bluetooth check failed.")
+                dialog = tk.Toplevel(self.root)
+                dialog.title("AirKeys · Bluetooth diagnostics")
+                dialog.configure(bg=BG)
+                dialog.geometry("650x440")
+                box = tk.Text(dialog, bg="#0d1520", fg=TEXT, wrap="word",
+                              relief="flat", padx=14, pady=14, font=("Consolas", 9))
+                box.pack(fill="both", expand=True, padx=14, pady=14)
+                box.insert("1.0", result_text)
+                box.configure(state="disabled")
+                ttk.Button(dialog, text="Close", command=dialog.destroy).pack(
+                    anchor="e", padx=14, pady=(0, 14))
+                self.refresh_status()
+            self.root.after(0, finish)
+        threading.Thread(target=worker, daemon=True).start()
 
     def send_shortcut(self, combo):
         ok, message = cli.send_shortcut_ipc(combo)
