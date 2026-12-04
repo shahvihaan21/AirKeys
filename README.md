@@ -24,6 +24,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 | **Keyboard shortcuts** | Send combinations such as `Ctrl+C`, `Ctrl+V`, and `Alt+Tab`. |
 | **Text sending** | Send custom text or clipboard contents to the connected device. |
 | **Instant pause / resume** | Press `F12` to mute or resume forwarding. |
+| **Desktop Control Center** | A tabbed Windows interface for Android and iPhone controls, service status, and clipboard sending. |
 | **Command-line control** | Start, stop, restart, inspect status, check Bluetooth capability, and view logs. |
 
 AirKeys uses the Windows Bluetooth stack and a BLE HID-over-GATT (HOGP) service. It does not implement Bluetooth Classic HID.
@@ -62,7 +63,7 @@ AirKeys keeps the application and development environment separate:
 | `Standalone Application/` | Running a packaged Windows build | No, if the complete build is present |
 | `Source Code/` | Developing, testing, or running from source | Yes |
 
-### Option 1 — Install AirKeys (recommended)
+### Control Center\n\nThe Windows package includes **AirKeys Control Center**, a desktop interface with separate Android and iPhone tabs. The iPhone tab is intentionally limited to On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sending is functional; the other iPhone options provide honest iOS-specific guidance until their remote actions are verified on a physical device.\n\n### Option 1 — Install AirKeys (recommended)
 
 **Download AirKey 1.0:** [Latest release — v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
