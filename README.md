@@ -178,6 +178,12 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 
 ```text
 AirKeys/
+├── .github/
+│   ├── release.yml
+│   └── workflows/
+│       └── windows-build.yml
+├── Installer/
+│   └── AirKeys.iss
 ├── Source Code/
 │   ├── app/
 │   │   ├── gui.py                 # Shared Control Center UI
