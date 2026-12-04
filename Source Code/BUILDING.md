@@ -8,9 +8,9 @@ The recommended installation path is the GitHub Release installer:
 2. Download `AirKeys-Setup-x64.exe`.
 3. Run the installer. Python is not required.
 4. Run the Bluetooth compatibility check when prompted.
-5. Launch **Start AirKeys** from the Start Menu and pair the receiving device.
+5. Launch **Start AirKeys** from the Start Menu. The Control Center asks whether the receiver is Android or iPhone before showing its four-item menu. Start the BLE service from the Control Center, then pair the receiving device.
 
-The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The package includes **AirKeys Control Center**, a separate desktop interface with Android and iPhone tabs. Launch it from the Start Menu or run `Start AirKeys Control Center.bat` from the extracted folder.
+The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The primary **Start AirKeys.bat** launcher opens the Control Center and asks you to select Android or iPhone. You can also use **Start AirKeys Control Center.bat**; both launch the same interface.
 
 ## Local build
 
@@ -24,7 +24,7 @@ To build only the portable ZIP without Inno Setup:
 
     & ".\Source Code\build.ps1" -SkipInstaller
 
-The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates the CLI and windowed Control Center PyInstaller one-folder bundles, smoke-tests the CLI executable, and stages both applications under `artifacts/`. The one-folder layout is intentional: it is easier to diagnose and less fragile than forcing WinRT into a single-file executable. The Control Center is packaged separately under `ControlCenter/` so its GUI runtime does not interfere with the CLI executable.
+The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates the CLI and windowed Control Center PyInstaller one-folder bundles, smoke-tests the CLI executable, and stages both applications under `artifacts/`. The shared GUI implementation lives in `app/gui.py`; platform-specific menus and guidance live in `app/platforms/android.py` and `app/platforms/ios.py`. The root `gui.py` remains a small stable entry point for PyInstaller and existing launch paths. The Control Center is packaged separately under `ControlCenter/`.
 
 ## CI and release process
 
