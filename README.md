@@ -151,13 +151,17 @@ Add `--foreground` to `on` to run the service in the current console.
 | `python cli.py type "Hello"` | Send custom text |
 | `python cli.py type --clipboard` | Send clipboard contents |
 
-Launch the interactive menu with:
+#### Launch the desktop Control Center
+
+The graphical interface is the recommended way to operate AirKeys:
 
 ```powershell
-python run.py
+python gui.py
 ```
 
-Common Windows batch shortcuts are available in `Source Code/scripts/`.
+Use the Control Center to start or stop the BLE service, check connection status, send text or clipboard contents, use shortcuts and emoji, select Android/iPhone guidance, and inspect recent logs.
+
+The command-line interface remains available for diagnostics and automation. Common Windows batch shortcuts are available in `Source Code/scripts/`.
 
 ## ⌨️ Keyboard behaviour
 
