@@ -65,7 +65,7 @@ AirKeys keeps the application and development environment separate:
 
 ### Control Center
 
-The Windows package includes **AirKeys Control Center**, a desktop interface with separate Android and iPhone tabs. The iPhone tab is intentionally limited to On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sending is functional; the other iPhone options provide honest iOS-specific guidance until their remote actions are verified on a physical device.
+When you launch **Start AirKeys**, the Control Center first asks whether the receiver is an **Android device** or an **iPhone**. It then displays the same four-item functionality menu for either platform: On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sends Windows text to the phone; the other three entries provide OS-specific instructions because generic BLE HID cannot reliably open system keyboard, dictation, or emoji UI. Use the Control Center's Start AirKeys button to begin BLE advertising.
 
 ### Option 1 — Install AirKeys (recommended)
 
@@ -82,13 +82,14 @@ The release includes three verified upload assets:
 1. Download `AirKeys-Setup-x64.exe` from the latest release.
 2. Run the installer. **Python is not required.**
 3. Leave **Check Bluetooth compatibility now** selected at the end of setup.
-4. Open **Start AirKeys** from the Start Menu.
-5. On your phone or tablet, open Bluetooth settings and pair with the AirKeys keyboard.
-6. Open a text field and test typing.
+4. Open **Start AirKeys** from the Start Menu and choose Android or iPhone.
+5. Select **Start AirKeys** inside the Control Center to begin BLE advertising.
+6. On your phone, open Bluetooth settings and pair with the AirKeys keyboard.
+7. Open a text field and test typing.
 
 The installer is per-user and does not require administrator privileges. It adds Start Menu shortcuts for starting AirKeys, checking Bluetooth, stopping the service, viewing status, and uninstalling.
 
-**Portable alternative:** Download `AirKeys-portable-windows-x64.zip`, extract the entire folder, then run `Check Bluetooth.bat` followed by `Start AirKeys.bat`. Keep the extracted folder intact; the EXE depends on the bundled runtime files beside it.
+**Portable alternative:** Download `AirKeys-portable-windows-x64.zip`, extract the entire folder, run `Check Bluetooth.bat`, then run `Start AirKeys.bat` and choose the receiver platform. Keep the extracted folder intact; the EXE depends on the bundled runtime files beside it.
 
 > Future version tags (`v*`) trigger the GitHub Actions release workflow. Download the installer or portable package from the Releases page rather than using GitHub's **Source code** ZIP; the source archive does not contain the packaged Windows runtime.
 
@@ -186,13 +187,16 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 ```text
 AirKeys/
 ├── Source Code/
-│   ├── src/
-│   │   ├── main.py
-│   │   ├── hid_report.py
-│   │   └── ble_hid_service.py
+│   ├── app/
+│   │   ├── gui.py                 # Shared Control Center UI
+│   │   └── platforms/
+│   │       ├── android.py         # Android menu and guidance
+│   │       └── ios.py             # iPhone menu and guidance
+│   ├── src/                       # BLE service and HID implementation
 │   ├── tests/
 │   ├── scripts/
 │   ├── cli.py
+│   ├── gui.py                     # Stable GUI entry point
 │   ├── run.py
 │   ├── requirements.txt
 │   └── setup.bat
@@ -208,7 +212,7 @@ AirKeys/
 └── .gitignore
 ```
 
-The standalone executable and bundled runtime are generated build outputs and are not committed to the repository.
+The standalone executable and bundled runtime are generated build outputs and are not committed to the repository. Platform-specific Control Center behaviour is kept out of the BLE service: `app/platforms/android.py` and `app/platforms/ios.py` own receiver-specific menu content, while the shared GUI and clipboard transport live in `app/gui.py`.
 
 ## 📦 Build a standalone Windows package
 
@@ -230,6 +234,9 @@ AirKey 1.0 (`v1.0.0`) was built and published after the GitHub Actions workflow 
 | Component | Responsibility |
 |---|---|
 | `cli.py` | Command-line controls, capability checks, process management, and diagnostics |
+| `gui.py` / `app/gui.py` | Stable Control Center entry point and shared desktop interface |
+| `app/platforms/android.py` | Android-specific feature descriptions and guidance |
+| `app/platforms/ios.py` | iPhone-specific feature descriptions and guidance |
 | `src/main.py` | Keyboard capture, forwarding state, HID report flow, and shutdown |
 | `src/hid_report.py` | HID report format, key mappings, and report state |
 | `src/ble_hid_service.py` | BLE HID GATT service, advertising, subscriber tracking, and notifications |
@@ -249,7 +256,7 @@ Current limitations:
 
 - BLE peripheral-role support depends on the adapter and driver.
 - Basic typing has been tested with an Android receiver.
-- Basic connection and typing have also been observed on one iPhone; iOS/iPadOS feature parity and broad compatibility are not certified.
+- Basic connection and typing have also been observed on one iPhone; the Control Center exposes matching menu entries for Android and iPhone, but the underlying OS actions are not identical or remotely triggerable through generic BLE HID.
 - Desktop-host interoperability is not certified.
 - Bluetooth Classic HID is not supported.
 - Arbitrary Unicode text, mouse input, media keys, keyboard LEDs, and host output reports are not implemented.
