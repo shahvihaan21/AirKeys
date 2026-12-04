@@ -2,15 +2,16 @@
 
 ## For end users
 
-The recommended installation path is the GitHub Release installer:
+The published [v1.0.0 release](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) is the original CLI-based build. Its installer and portable ZIP are preserved, but they predate the current desktop Control Center and the latest Android/iPhone menu updates. Do not assume those assets contain the current UI.
 
-1. Open the [AirKeys Releases page](https://github.com/shahvihaan21/AirKeys/releases/latest).
-2. Download `AirKeys-Setup-x64.exe`.
-3. Run the installer. Python is not required.
-4. Run the Bluetooth compatibility check when prompted.
-5. Launch **Start AirKeys** from the Start Menu. The desktop Control Center opens with service controls, live connection status, text/clipboard/shortcut tools, an emoji picker, platform-specific phone guidance, and recent logs. Pair the receiving device from its Bluetooth settings.
+To use the current source version:
 
-The portable ZIP is an alternative for users who do not want an installer. Extract the complete ZIP and keep all files together. The primary **Start AirKeys.bat** launcher opens the Control Center. You can also use **Start AirKeys Control Center.bat**; both launch the same interface.
+1. Download and extract the repository ZIP from the `main` branch.
+2. Open `Source Code` and run `setup.bat` to create `.venv`, install runtime dependencies, and run the Bluetooth compatibility check.
+3. Launch the Control Center with `..venv\Scripts\python.exe gui.py`.
+4. Choose Android or iPhone, then use the service controls and feature tabs.
+
+A refreshed installer and portable package should be published as a new version only after the updated build has been tested.
 
 ## Local build
 
