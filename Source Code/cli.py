@@ -142,7 +142,13 @@ def is_pid_airkeys(pid: int, expected_create_time: int | None = None) -> bool:
             exe_name = os.path.basename(exe_path)
             valid_names = {"python.exe", "pythonw.exe"}
             if getattr(sys, "frozen", False):
-                valid_names.add(os.path.basename(sys.executable).lower())
+                # The CLI and Control Center are separate packaged entry points,
+                # but either one may have launched the shared BLE service.
+                valid_names.update({
+                    os.path.basename(sys.executable).lower(),
+                    "airkeys.exe",
+                    "airkeys-controlcenter.exe",
+                })
             if exe_name not in valid_names:
                 return False
 
