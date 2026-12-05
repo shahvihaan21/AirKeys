@@ -1,32 +1,36 @@
 # Building AirKeys for Windows
 
+## Run from the repository root
+
+Double-click **Start AirKeys Control Center.bat**. On first launch it creates a local `.venv`, installs the Python requirements, and opens the HTML/CSS/JavaScript Control Center. Requires Windows 10/11, Python 3.10+, and the Microsoft Edge WebView2 Runtime.
+
 ## End users
 
 1. Download `AirKeys-Setup-x64.exe` from the [latest GitHub Release](https://github.com/shahvihaan21/AirKeys/releases/latest).
 2. Run the installer; Python is not required.
 3. Run the Bluetooth compatibility check when prompted.
-4. Launch **Start AirKeys** from the Start Menu.
-5. Select Android or iPhone, start the service, then pair the phone in Bluetooth settings.
+4. Launch **AirKeys Control Center** from the Start Menu.
 
-The portable ZIP is an alternative. Extract the entire ZIP and run `Start AirKeys.bat`; keep the bundled files together.
+The portable ZIP is an alternative. Extract the complete archive and run `Start AirKeys.bat`; keep the bundled files together.
 
-## Run from source
+## Run or test manually
 
-Requirements: Windows 10/11 x64, Python 3.10+, and the Microsoft Edge WebView2 Runtime. From `Source Code/`:
+From `Source Code/`:
 
 ```powershell
 py -m pip install -r requirements.txt
 py gui.py
+python -m unittest discover -s tests -v
 ```
 
-The desktop UI is HTML, CSS and JavaScript in `Frontend/ui/`. `Frontend/bridge.py` hosts it in WebView2 and exposes a narrow local API to the existing Python BLE/HID service. Tkinter is not used by the Control Center.
+The desktop UI is in the repository-root `Frontend/ui/` folder. `Frontend/bridge.py` hosts it in WebView2 and exposes a narrow local API to the existing Python BLE/HID service in `Source Code/`. Tkinter is not used by the Control Center.
 
 ## Local build
 
 Install Python 3.10+ and Inno Setup 6 (optional for a portable ZIP only). From the repository root:
 
 ```powershell
-& ".\Source Code\build.ps1"
+& ".\\Source Code\\build.ps1"
 ```
 
 Use `-SkipInstaller` to build only the portable ZIP. The script creates an isolated build environment, installs runtime and build dependencies, runs unit tests, packages the CLI and WebView desktop app separately, and stages outputs under `artifacts/`.
