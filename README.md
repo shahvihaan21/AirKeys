@@ -14,7 +14,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 
 ---
 
-> <strong>AirKey 1.0 is available</strong> — The first public Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
+> <strong>AirKeys v1.1.0 is available</strong> — The latest Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
 
 ## ✨ What AirKeys brings to the table
 
@@ -24,7 +24,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 | **Keyboard shortcuts** | Send combinations such as `Ctrl+C`, `Ctrl+V`, and `Alt+Tab`. |
 | **Text sending** | Send custom text or clipboard contents to the connected device. |
 | **Instant pause / resume** | Press `F12` to mute or resume forwarding. |
-| **Desktop Control Center** | A modern HTML/CSS/JavaScript interface hosted in a Windows WebView, with Android/iPhone profiles. |
+| **Desktop Control Center** | A modern HTML/CSS/JavaScript interface served by a one-click local server in your browser, with Android/iPhone profiles. |
 | **Command-line control** | Start, stop, restart, inspect status, check Bluetooth capability, and view logs. |
 
 AirKeys uses the Windows Bluetooth stack and a BLE HID-over-GATT (HOGP) service. It does not implement Bluetooth Classic HID.
@@ -69,15 +69,15 @@ When you launch **Start AirKeys**, the Control Center first asks whether the rec
 
 ### Option 1 — Install AirKeys (recommended)
 
-**Download AirKey 1.0:** [Latest release — v1.0.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.0.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
+**Download AirKeys v1.1.0:** [Latest release — v1.1.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.1.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
 The release includes three verified upload assets:
 
-- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-Setup-x64.exe) — recommended installer.
-- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/AirKeys-portable-windows-x64.zip) — portable build.
-- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.0.0/SHA256SUMS.txt) — SHA-256 checksums.
+- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/AirKeys-Setup-x64.exe) — recommended installer.
+- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/AirKeys-portable-windows-x64.zip) — portable build.
+- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/SHA256SUMS.txt) — SHA-256 checksums.
 
-### Install AirKey 1.0
+### Install AirKeys v1.1.0
 
 1. Download `AirKeys-Setup-x64.exe` from the latest release.
 2. Run the installer. **Python is not required.**
@@ -106,9 +106,9 @@ Installing Python dependencies cannot add BLE peripheral support to an unsupport
 
 #### Install
 
-The Control Center uses WebView2 for its HTML/CSS/JavaScript interface. Windows 11 normally includes the Microsoft Edge WebView2 Runtime; install the Evergreen Runtime if it is missing.
+The Control Center runs a lightweight local HTTP server (`Frontend/bridge.py`) and opens the HTML/CSS/JavaScript interface in your default browser.
 
-**Quick launch:** double-click `Start AirKeys Control Center.bat` in the repository root. On first run it creates a local `.venv` and installs the required Python packages automatically. Python 3.10+ is still required for this source-code launcher.
+**Quick launch:** double-click `Start AirKeys Control Center.bat` in the repository root. On first run it creates a local `.venv` and installs the required Python packages automatically. Python 3.10+ is required for this source-code launcher.
 
 For manual setup, open a terminal in `Source Code/`:
 
@@ -191,7 +191,7 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 ```text
 AirKeys/
 ├── Frontend/
-│   ├── bridge.py                  # Python/WebView service bridge
+│   ├── bridge.py                  # One-click local HTTP server & API bridge
 │   └── ui/                        # HTML, CSS and JavaScript interface
 ├── Start AirKeys Control Center.bat # One-click source launcher
 ├── Source Code/
@@ -208,7 +208,7 @@ AirKeys/
 └── README.md
 ```
 
-The standalone executable and bundled runtime are generated build outputs and are not committed. The web interface is kept separate from the Python service: the root-level `Frontend/ui/` contains the presentation, `Frontend/bridge.py` exposes a narrow local API, and `Source Code/src/` remains responsible for BLE/HID operations. The Control Center uses WebView2; Tkinter is not used.
+The standalone executable and bundled runtime are generated build outputs and are not committed. The web interface is kept separate from the Python service: the root-level `Frontend/ui/` contains the presentation, `Frontend/bridge.py` serves it over local HTTP and exposes a narrow local API, and `Source Code/src/` remains responsible for BLE/HID operations. Tkinter is not used.
 
 ## 📦 Build a standalone Windows package
 
@@ -223,14 +223,14 @@ CI reuses its already-installed, pip-cached Python environment for packaging rat
 
 To build locally, install Python 3.10+ and Inno Setup 6, then run `& ".\Source Code\build.ps1"` from the repository root in PowerShell. Use `-SkipInstaller` for the portable ZIP only. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
 
-AirKey 1.0 (`v1.0.0`) was built and published after the GitHub Actions workflow completed successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
+AirKeys v1.1.0 (`v1.1.0`) packages the updated one-click Control Center server and UI after the GitHub Actions workflow completes successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
 
 ## 🔧 Under the hood
 
 | Component | Responsibility |
 |---|---|
 | `cli.py` | Command-line controls, capability checks, process management, and diagnostics |
-| `gui.py` / `Frontend/bridge.py` | Stable WebView Control Center entry point and local service bridge |
+| `gui.py` / `Frontend/bridge.py` | Control Center entry point, local HTTP server, and service API bridge |
 | `app/platforms/android.py` | Android-specific feature descriptions and guidance |
 | `app/platforms/ios.py` | iPhone-specific feature descriptions and guidance |
 | `src/main.py` | Keyboard capture, forwarding state, HID report flow, and shutdown |

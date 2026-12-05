@@ -2,7 +2,7 @@
 
 ## Run from the repository root
 
-Double-click **Start AirKeys Control Center.bat**. On first launch it creates a local `.venv`, installs the Python requirements, and opens the HTML/CSS/JavaScript Control Center. Requires Windows 10/11, Python 3.10+, and the Microsoft Edge WebView2 Runtime.
+Double-click **Start AirKeys Control Center.bat**. On first launch it creates a local `.venv`, installs the Python requirements, starts the local HTTP server, and opens the HTML/CSS/JavaScript Control Center in your browser. Requires Windows 10/11 and Python 3.10+.
 
 ## End users
 
@@ -23,7 +23,7 @@ py gui.py
 python -m unittest discover -s tests -v
 ```
 
-The desktop UI is in the repository-root `Frontend/ui/` folder. `Frontend/bridge.py` hosts it in WebView2 and exposes a narrow local API to the existing Python BLE/HID service in `Source Code/`. Tkinter is not used by the Control Center.
+The desktop UI is in the repository-root `Frontend/ui/` folder. `Frontend/bridge.py` serves it over local HTTP and exposes a narrow local API to the existing Python BLE/HID service in `Source Code/`. Tkinter is not used by the Control Center.
 
 ## Local build
 
