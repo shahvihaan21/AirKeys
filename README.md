@@ -24,7 +24,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 | **Keyboard shortcuts** | Send combinations such as `Ctrl+C`, `Ctrl+V`, and `Alt+Tab`. |
 | **Text sending** | Send custom text or clipboard contents to the connected device. |
 | **Instant pause / resume** | Press `F12` to mute or resume forwarding. |
-| **Desktop Control Center** | A Windows interface that asks you to choose Android or iPhone, then loads the matching functionality menu. |
+| **Desktop Control Center** | A modern HTML/CSS/JavaScript interface hosted in a Windows WebView, with Android/iPhone profiles. |
 | **Command-line control** | Start, stop, restart, inspect status, check Bluetooth capability, and view logs. |
 
 AirKeys uses the Windows Bluetooth stack and a BLE HID-over-GATT (HOGP) service. It does not implement Bluetooth Classic HID.
@@ -106,6 +106,8 @@ Installing Python dependencies cannot add BLE peripheral support to an unsupport
 
 #### Install
 
+The Control Center uses WebView2 for its HTML/CSS/JavaScript interface. Windows 11 normally includes the Microsoft Edge WebView2 Runtime; install the Evergreen Runtime if it is missing.
+
 Open a terminal in `Source Code/`:
 
 ```powershell
@@ -113,6 +115,12 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Launch the desktop Control Center:
+
+```powershell
+python gui.py
 ```
 
 Check your Bluetooth capabilities before starting:
@@ -151,13 +159,7 @@ Add `--foreground` to `on` to run the service in the current console.
 | `python cli.py type "Hello"` | Send custom text |
 | `python cli.py type --clipboard` | Send clipboard contents |
 
-Launch the interactive menu with:
-
-```powershell
-python run.py
-```
-
-Common Windows batch shortcuts are available in `Source Code/scripts/`.
+Command-line controls remain available through `python cli.py` and the Windows batch shortcuts in `Source Code/scripts/`.
 
 ## ⌨️ Keyboard behaviour
 
@@ -213,7 +215,7 @@ AirKeys/
 └── .gitignore
 ```
 
-The standalone executable and bundled runtime are generated build outputs and are not committed to the repository. Platform-specific Control Center behaviour is kept out of the BLE service: `app/platforms/android.py` and `app/platforms/ios.py` own receiver-specific menu content, while the shared GUI and clipboard transport live in `app/gui.py`.
+The standalone executable and bundled runtime are generated build outputs and are not committed to the repository. Platform-specific feature content remains in `app/platforms/android.py` and `app/platforms/ios.py`. The HTML/CSS/JavaScript interface lives in `Frontend/ui/`; `Frontend/bridge.py` exposes only the local service operations needed by that interface. The BLE/HID engine remains separate.
 
 ## 📦 Build a standalone Windows package
 
@@ -235,7 +237,7 @@ AirKey 1.0 (`v1.0.0`) was built and published after the GitHub Actions workflow 
 | Component | Responsibility |
 |---|---|
 | `cli.py` | Command-line controls, capability checks, process management, and diagnostics |
-| `gui.py` / `app/gui.py` | Stable Control Center entry point and shared desktop interface |
+| `gui.py` / `Frontend/bridge.py` | Stable WebView Control Center entry point and local service bridge |
 | `app/platforms/android.py` | Android-specific feature descriptions and guidance |
 | `app/platforms/ios.py` | iPhone-specific feature descriptions and guidance |
 | `src/main.py` | Keyboard capture, forwarding state, HID report flow, and shutdown |
