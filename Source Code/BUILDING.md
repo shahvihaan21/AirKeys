@@ -24,7 +24,7 @@ To build only the portable ZIP without Inno Setup:
 
     & ".\Source Code\build.ps1" -SkipInstaller
 
-The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates the CLI and windowed Control Center PyInstaller one-folder bundles, smoke-tests the CLI executable, and stages both applications under `artifacts/`. The shared GUI implementation lives in `app/gui.py`; platform-specific menus and guidance live in `app/platforms/android.py` and `app/platforms/ios.py`. The root `gui.py` remains a small stable entry point for PyInstaller and existing launch paths. The Control Center is packaged separately under `ControlCenter/`.
+The local script creates a dedicated `.venv-build`, installs runtime and build dependencies, runs unit tests, creates the CLI and windowed Control Center PyInstaller one-folder bundles, smoke-tests the CLI executable, and stages both applications under `artifacts/`. The desktop presentation now lives in `Frontend/control_center.py`, separate from the BLE/HID engine and CLI. `app/gui.py` remains a compatibility export for existing imports and tests; platform-specific menus and guidance live in `app/platforms/android.py` and `app/platforms/ios.py`. The root `gui.py` remains the stable entry point for PyInstaller and existing launch paths. The Control Center is packaged separately under `ControlCenter/`.
 
 ## CI and release process
 

@@ -381,56 +381,51 @@ def cmd_on(args=None):
 
 
 def cmd_off(args=None):
-    """Turn OFF AirKeys cleanly and ensure all keys are released."""
+    """Stop AirKeys, verify process exit, and preserve state if shutdown fails."""
     pid = get_current_pid()
     if pid is None:
-        print()
-        print("  🔴 AirKeys is ALREADY OFF (Not running).")
-        print()
+        print("\\n  AirKeys is already stopped.\\n")
         return 0
 
-    print()
-    print(f"  ⏳ Sending graceful stop signal to AirKeys (PID: {pid})...")
-    
-    # Write stop sentinel files and queue stop command via IPC
-    for s_path in (STOP_FILE, LEGACY_STOP_FILE):
+    print(f"\\n  Sending graceful stop signal to AirKeys (PID: {pid})...")
+    for path in (STOP_FILE, LEGACY_STOP_FILE):
         try:
-            with open(s_path, "w", encoding="utf-8") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 f.write("stop")
-        except Exception as e:
-            print(f"  ⚠️ Could not write stop sentinel ({s_path}): {e}")
+        except OSError as exc:
+            print(f"  Could not write stop signal ({path}): {exc}")
 
-    # Wait up to 5 seconds for graceful shutdown (giving time for flush of release reports)
     stopped = False
-    for _ in range(25):
+    for _ in range(30):
         time.sleep(0.2)
         if not is_pid_running(pid):
             stopped = True
             break
 
     if not stopped:
-        print(f"  ⚠️ Process did not exit within timeout. Verifying identity before termination...")
-        terminate_pid(pid)
-        time.sleep(0.3)
+        print("  Graceful shutdown timed out; attempting verified process termination...")
+        if not terminate_pid(pid):
+            print("  ERROR: AirKeys is still running and could not be stopped safely.")
+            return 1
+        for _ in range(15):
+            time.sleep(0.2)
+            if not is_pid_running(pid):
+                stopped = True
+                break
 
-    # Clean up PID, state, and STOP files
+    if not stopped and is_pid_running(pid):
+        print("  ERROR: AirKeys did not exit. Runtime files were preserved for diagnosis.")
+        return 1
+
     for path in (PID_FILE, LEGACY_PID_FILE, STATE_FILE, STOP_FILE, LEGACY_STOP_FILE):
-        if os.path.exists(path):
-            try:
+        try:
+            if os.path.exists(path):
                 os.remove(path)
-            except Exception:
-                pass
+        except OSError:
+            pass
 
-    print("  ╔════════════════════════════════════════════════════════════════╗")
-    print("  ║                   🔴 AIRKEYS IS NOW OFF                        ║")
-    print("  ╠════════════════════════════════════════════════════════════════╣")
-    print("  ║  Status:         STOPPED & DISCONNECTED                        ║")
-    print("  ║  BLE Broadcast:  Disabled                                      ║")
-    print(f"  ║  Turn ON:        {_EXE_NAME} on   (or run scripts/switch.bat)║")
-    print("  ╚════════════════════════════════════════════════════════════════╝")
-    print()
+    print("  AirKeys stopped successfully; the BLE service is no longer running.\\n")
     return 0
-
 
 def cmd_switch(args=None):
     """Toggle the ON/OFF switch."""
