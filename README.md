@@ -108,7 +108,9 @@ Installing Python dependencies cannot add BLE peripheral support to an unsupport
 
 The Control Center uses WebView2 for its HTML/CSS/JavaScript interface. Windows 11 normally includes the Microsoft Edge WebView2 Runtime; install the Evergreen Runtime if it is missing.
 
-Open a terminal in `Source Code/`:
+**Quick launch:** double-click `Start AirKeys Control Center.bat` in the repository root. On first run it creates a local `.venv` and installs the required Python packages automatically. Python 3.10+ is still required for this source-code launcher.
+
+For manual setup, open a terminal in `Source Code/`:
 
 ```powershell
 py -3.10 -m venv .venv
@@ -207,7 +209,7 @@ AirKeys/
 └── README.md
 ```
 
-The standalone executable and bundled runtime are generated build outputs and are not committed. The web interface is kept separate from the Python service: `Frontend/ui/` contains the presentation, `Frontend/bridge.py` exposes a narrow local API, and `src/` remains responsible for BLE/HID operations. The Control Center uses WebView2; Tkinter is not used.
+The standalone executable and bundled runtime are generated build outputs and are not committed. The web interface is kept separate from the Python service: the root-level `Frontend/ui/` contains the presentation, `Frontend/bridge.py` exposes a narrow local API, and `Source Code/src/` remains responsible for BLE/HID operations. The Control Center uses WebView2; Tkinter is not used.
 
 ## 📦 Build a standalone Windows package
 
