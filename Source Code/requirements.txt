@@ -1,5 +1,6 @@
-# AirKeys Dependencies
+# AirKeys runtime dependencies
 pynput>=1.7.7; platform_system == "Windows"
+pywebview>=5.4,<7; platform_system == "Windows"
 winrt-runtime>=3.2.1; platform_system == "Windows"
 winrt-Windows.Devices.Bluetooth>=3.2.1; platform_system == "Windows"
 winrt-Windows.Devices.Bluetooth.Advertisement>=3.2.1; platform_system == "Windows"
