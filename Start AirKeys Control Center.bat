@@ -19,7 +19,7 @@ if not exist "%PYTHON%" (
 )
 
 echo [2/3] Checking AirKeys dependencies...
-"%PYTHON%" -c "import webview" >nul 2>nul
+"%PYTHON%" -c "import webview, pynput, winrt" >nul 2>nul
 if errorlevel 1 (
   echo Installing required packages. This may take a few minutes on first launch...
   "%PYTHON%" -m pip install --upgrade pip
