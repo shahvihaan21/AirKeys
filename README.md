@@ -189,33 +189,25 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 ```text
 AirKeys/
 ├── Source Code/
+│   ├── Frontend/
+│   │   ├── bridge.py              # Python/WebView service bridge
+│   │   └── ui/                    # HTML, CSS and JavaScript interface
 │   ├── app/
-│   │   ├── gui.py                 # Shared Control Center UI
-│   │   └── platforms/
-│   │       ├── android.py         # Android menu and guidance
-│   │       └── ios.py             # iPhone menu and guidance
+│   │   ├── gui.py                 # Compatibility exports for platform profiles
+│   │   └── platforms/             # Android and iPhone feature guidance
 │   ├── src/                       # BLE service and HID implementation
-│   ├── tests/
-│   ├── scripts/
+│   ├── tests/                     # Automated tests
+│   ├── scripts/                   # CLI batch shortcuts
 │   ├── cli.py
-│   ├── gui.py                     # Stable GUI entry point
-│   ├── PLATFORM_PROFILES.md        # Platform feature ownership and constraints
-│   ├── run.py
+│   ├── gui.py                     # Desktop app entry point
 │   ├── requirements.txt
-│   └── setup.bat
-│
-├── Standalone Application/
-│   ├── Start AirKeys.bat
-│   ├── Stop AirKeys.bat
-│   ├── AirKeys Status.bat
-│   ├── Check Bluetooth.bat
-│   └── Switch AirKeys.bat
-│
-├── README.md
-└── .gitignore
+│   └── build.ps1
+├── Installer/
+├── Standalone Application/        # Windows batch launchers
+└── README.md
 ```
 
-The standalone executable and bundled runtime are generated build outputs and are not committed to the repository. Platform-specific feature content remains in `app/platforms/android.py` and `app/platforms/ios.py`. The HTML/CSS/JavaScript interface lives in `Frontend/ui/`; `Frontend/bridge.py` exposes only the local service operations needed by that interface. The BLE/HID engine remains separate.
+The standalone executable and bundled runtime are generated build outputs and are not committed. The web interface is kept separate from the Python service: `Frontend/ui/` contains the presentation, `Frontend/bridge.py` exposes a narrow local API, and `src/` remains responsible for BLE/HID operations. The Control Center uses WebView2; Tkinter is not used.
 
 ## 📦 Build a standalone Windows package
 
