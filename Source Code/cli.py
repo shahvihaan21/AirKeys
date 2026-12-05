@@ -384,10 +384,10 @@ def cmd_off(args=None):
     """Stop AirKeys, verify process exit, and preserve state if shutdown fails."""
     pid = get_current_pid()
     if pid is None:
-        print("\\n  AirKeys is already stopped.\\n")
+        print("\n  AirKeys is already stopped.\n")
         return 0
 
-    print(f"\\n  Sending graceful stop signal to AirKeys (PID: {pid})...")
+    print(f"\n  Sending graceful stop signal to AirKeys (PID: {pid})...")
     for path in (STOP_FILE, LEGACY_STOP_FILE):
         try:
             with open(path, "w", encoding="utf-8") as f:
@@ -424,7 +424,7 @@ def cmd_off(args=None):
         except OSError:
             pass
 
-    print("  AirKeys stopped successfully; the BLE service is no longer running.\\n")
+    print("  AirKeys stopped successfully; the BLE service is no longer running.\n")
     return 0
 
 def cmd_switch(args=None):

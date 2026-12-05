@@ -280,12 +280,26 @@ class AirKeysControlCenter:
     def stop(self): self._service_action(cli.cmd_off, "Stopping service and releasing keys…")
 
     def send_clipboard(self):
+        pid, state = self._snapshot()
+        if not pid:
+            messagebox.showwarning("AirKeys is offline", "Start AirKeys before sending clipboard text.", parent=self.root)
+            return
+        if not state or not state.get("connected"):
+            messagebox.showwarning(
+                "No connected receiver",
+                "AirKeys is running, but no phone is subscribed. Pair/connect your phone over Bluetooth first.",
+                parent=self.root,
+            )
+            return
         text = cli.get_clipboard_text()
         if not text:
-            messagebox.showinfo("Clipboard", "No plain text was found in the Windows clipboard.", parent=self.root); return
+            messagebox.showinfo("Clipboard", "No plain text was found in the Windows clipboard.", parent=self.root)
+            return
         ok, detail = cli.send_text_ipc(text)
-        if ok: messagebox.showinfo("Clipboard", f"Clipboard queued for transfer ({len(text)} characters).", parent=self.root)
-        else: messagebox.showwarning("Clipboard not sent", detail, parent=self.root)
+        if ok:
+            messagebox.showinfo("Clipboard", f"Clipboard queued for transfer ({len(text)} characters).", parent=self.root)
+        else:
+            messagebox.showwarning("Clipboard not sent", detail, parent=self.root)
 
     def help(self, feature): messagebox.showinfo(feature["help_title"], feature["help_text"], parent=self.root)
 
