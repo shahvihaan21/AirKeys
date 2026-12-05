@@ -75,8 +75,13 @@
   async function refreshStatus() {
     try {
       const status = await api("get_status");
+      const visualState = status.connected ? "connected" : status.running ? "running" : "offline";
+      const heroCard = $("#hero-card");
+      if (heroCard) heroCard.dataset.state = visualState;
+      const oledStatus = $("#oled-status");
+      if (oledStatus) oledStatus.textContent = status.connected ? "PAIRED" : status.running ? "ADV" : "OFF";
       const badge = $("#service-badge");
-      badge.className = "status-badge " + (status.connected ? "connected" : status.running ? "running" : "offline");
+      badge.className = "status-badge " + visualState;
       badge.innerHTML = "<i></i> " + (status.connected ? "CONNECTED" : status.running ? "ADVERTISING" : "OFFLINE");
       $("#service-heading").textContent = status.connected ? "Phone connected" : status.running ? "Waiting for receiver" : "AirKeys is stopped";
       $("#service-description").textContent = status.connected

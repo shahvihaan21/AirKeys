@@ -21,7 +21,89 @@
     <header class="topbar"><div><div class="eyebrow">WIRELESS KEYBOARD SYSTEM</div><h1 id="page-title">Overview</h1><p id="page-subtitle">Your laptop keyboard, connected to another device.</p></div><div class="top-actions"><span class="system-pill"><i class="live-dot"></i> LOCAL SESSION</span><button class="icon-button" id="refresh-button" title="Refresh status">↻</button></div></header>
     <section id="receiver-picker" class="picker hidden"><div class="eyebrow">GET STARTED</div><h2>Where are you typing?</h2><p>Select the device that will receive input from this laptop.</p><div class="receiver-cards"><button class="receiver-card" data-receiver="Android"><span class="receiver-symbol">A</span><strong>Android</strong><small>Android phone or tablet</small><b>Continue ↗</b></button><button class="receiver-card" data-receiver="iPhone"><span class="receiver-symbol apple">i</span><strong>iPhone</strong><small>Apple iPhone</small><b>Continue ↗</b></button></div><div class="picker-footnote">You can change the receiver profile at any time.</div></section>
     <section id="overview-page" class="page">
-      <div class="hero-card panel"><div class="hero-top"><div><div class="eyebrow">AIRKEYS SERVICE</div><h2 id="service-heading">Checking service…</h2></div><span id="service-badge" class="status-badge checking"><i></i> CHECKING</span></div><p id="service-description" class="hero-description">Reading local service state.</p><div class="hero-actions"><button id="start-button" class="button primary">Start AirKeys <span>→</span></button><button id="stop-button" class="button danger" disabled>Stop service</button><span id="operation-state"></span></div><div class="hero-decoration"></div></div>
+      <div class="hero-card panel" id="hero-card" data-state="offline">
+        <div class="signal-rings" aria-hidden="true">
+          <span class="ring ring-1"></span>
+          <span class="ring ring-2"></span>
+          <span class="ring ring-3"></span>
+          <span class="ring ring-4"></span>
+        </div>
+        <div class="hero-layout">
+          <div class="hero-info">
+            <div class="hero-top">
+              <div>
+                <div class="eyebrow">AIRKEYS SERVICE</div>
+                <h2 id="service-heading">Checking service…</h2>
+              </div>
+              <span id="service-badge" class="status-badge checking"><i></i> CHECKING</span>
+            </div>
+            <p id="service-description" class="hero-description">Reading local service state.</p>
+            <div class="hero-actions">
+              <button id="start-button" class="button primary">Start AirKeys <span>→</span></button>
+              <button id="stop-button" class="button danger" disabled>Stop service</button>
+              <span id="operation-state"></span>
+            </div>
+          </div>
+          <div class="keyboard-stage" aria-hidden="true">
+            <div class="keyboard-chassis">
+              <div class="kb-top-row">
+                <div class="kb-keys-top">
+                  <span class="key esc">ESC</span>
+                  <span class="key-gap"></span>
+                  <span class="key">F1</span><span class="key">F2</span><span class="key">F3</span><span class="key">F4</span>
+                  <span class="key-gap"></span>
+                  <span class="key">F5</span><span class="key">F6</span><span class="key">F7</span><span class="key">F8</span>
+                  <span class="key-gap"></span>
+                  <span class="key">F9</span><span class="key">F10</span><span class="key">F11</span><span class="key">F12</span>
+                </div>
+                <div class="kb-oled">
+                  <span class="oled-label">BLE HID</span>
+                  <strong id="oled-status">OFF</strong>
+                </div>
+              </div>
+              <div class="kb-main-grid">
+                <div class="kb-alpha">
+                  <div class="kb-row">
+                    <span class="key">~</span><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span class="key">5</span><span class="key">6</span><span class="key">7</span><span class="key">8</span><span class="key">9</span><span class="key">0</span><span class="key">-</span><span class="key">=</span><span class="key w-2">⌫</span>
+                  </div>
+                  <div class="kb-row">
+                    <span class="key w-15">TAB</span><span class="key">Q</span><span class="key">W</span><span class="key">E</span><span class="key">R</span><span class="key">T</span><span class="key">Y</span><span class="key">U</span><span class="key">I</span><span class="key">O</span><span class="key">P</span><span class="key">[</span><span class="key">]</span><span class="key w-15">\</span>
+                  </div>
+                  <div class="kb-row">
+                    <span class="key w-175">CAPS</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="key">F</span><span class="key">G</span><span class="key">H</span><span class="key">J</span><span class="key">K</span><span class="key">L</span><span class="key">;</span><span class="key">'</span><span class="key w-225">ENTER</span>
+                  </div>
+                  <div class="kb-row">
+                    <span class="key w-225">SHIFT</span><span class="key">Z</span><span class="key">X</span><span class="key">C</span><span class="key">V</span><span class="key">B</span><span class="key">N</span><span class="key">M</span><span class="key">,</span><span class="key">.</span><span class="key">/</span><span class="key w-275">SHIFT</span>
+                  </div>
+                  <div class="kb-row">
+                    <span class="key w-125">CTRL</span><span class="key w-125">WIN</span><span class="key w-125">ALT</span><span class="key space"></span><span class="key w-125">ALT</span><span class="key w-125">FN</span><span class="key w-125">CTRL</span>
+                  </div>
+                </div>
+                <div class="kb-nav">
+                  <div class="kb-row"><span class="key">INS</span><span class="key">HM</span><span class="key">PU</span></div>
+                  <div class="kb-row"><span class="key">DEL</span><span class="key">END</span><span class="key">PD</span></div>
+                  <div class="kb-row kb-spacer"></div>
+                  <div class="kb-row kb-arrows-top"><span class="key">▲</span></div>
+                  <div class="kb-row"><span class="key">◀</span><span class="key">▼</span><span class="key">▶</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="wireless-beacon">
+              <svg class="wifi-svg" viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+                <path class="wave w3" d="M6 12C16 2 32 2 42 12"/>
+                <path class="wave w2" d="M12 18C18.5 11.5 29.5 11.5 36 18"/>
+                <path class="wave w1" d="M18 24C21.3 20.7 26.7 20.7 30 24"/>
+                <circle cx="24" cy="30" r="2.6" fill="currentColor" stroke="none"/>
+              </svg>
+              <div class="bt-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6.5 6.5l11 11L12 22V2l5.5 4.5-11 11"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="section-heading"><div><div class="eyebrow">LIVE TELEMETRY</div><h3>Connection diagnostics</h3></div><span id="last-updated">Waiting for update</span></div>
       <div class="metrics-grid"><article class="metric-card panel"><i>⌁</i><small>RECEIVER</small><strong id="metric-receiver">Not selected</strong><em>Active platform profile</em></article><article class="metric-card panel"><i>⌁</i><small>BLUETOOTH LINK</small><strong id="metric-connection">Checking…</strong><em id="metric-connection-detail">BLE HID subscription</em></article><article class="metric-card panel"><i>▣</i><small>SERVICE PROCESS</small><strong id="metric-pid">—</strong><em>Verified local process</em></article><article class="metric-card panel"><i>⌨</i><small>HID DELIVERY</small><strong id="metric-delivery">—</strong><em>Reports sent / failed</em></article></div>
       <div class="info-strip"><b>i</b><span>Pair your phone with <strong>AirKeys</strong> in Bluetooth settings after starting the service. A running service is not the same as an active phone connection.</span></div>
