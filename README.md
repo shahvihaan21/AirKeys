@@ -190,13 +190,12 @@ AirKeys does not suppress local laptop keyboard input. Windows may receive the s
 
 ```text
 AirKeys/
+├── Frontend/
+│   ├── bridge.py                  # Python/WebView service bridge
+│   └── ui/                        # HTML, CSS and JavaScript interface
+├── Start AirKeys Control Center.bat # One-click source launcher
 ├── Source Code/
-│   ├── Frontend/
-│   │   ├── bridge.py              # Python/WebView service bridge
-│   │   └── ui/                    # HTML, CSS and JavaScript interface
-│   ├── app/
-│   │   ├── gui.py                 # Compatibility exports for platform profiles
-│   │   └── platforms/             # Android and iPhone feature guidance
+│   ├── app/                       # Platform profiles and compatibility exports
 │   ├── src/                       # BLE service and HID implementation
 │   ├── tests/                     # Automated tests
 │   ├── scripts/                   # CLI batch shortcuts
@@ -205,7 +204,7 @@ AirKeys/
 │   ├── requirements.txt
 │   └── build.ps1
 ├── Installer/
-├── Standalone Application/        # Windows batch launchers
+├── Standalone Application/        # Packaged Windows launchers
 └── README.md
 ```
 
