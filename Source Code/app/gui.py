@@ -1,7 +1,16 @@
-"""Compatibility exports for older imports; the UI now lives in Frontend/."""
-from Frontend.control_center import AirKeysControlCenter, PROFILES, main
+"""Platform profile exports retained for tests and older integrations.
 
-__all__ = ["AirKeysControlCenter", "PROFILES", "main"]
+The Tkinter interface has been removed. The desktop UI lives in Frontend/ui/
+and is hosted by Frontend/bridge.py.
+"""
+from app.platforms import android, ios
 
-if __name__ == "__main__":
-    main()
+PROFILES = {"Android": android, "iPhone": ios}
+
+
+def main():
+    from Frontend.bridge import main as launch
+    launch()
+
+
+__all__ = ["PROFILES", "main"]
