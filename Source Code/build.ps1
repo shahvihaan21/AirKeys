@@ -41,7 +41,7 @@ try {
 
     # Build a separate windowed desktop control centre. The same executable
     # can relaunch itself with __service__ to host the BLE service process.
-    & $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name AirKeys-ControlCenter --collect-all pynput --collect-submodules winrt --collect-all webview --collect-all pythonnet --collect-all clr_loader --paths "$RepoRoot" --add-data "src;src" --add-data "..\\Frontend\\ui;Frontend/ui" gui.py
+    & $Python -m PyInstaller --noconfirm --clean --onedir --windowed --name AirKeys-ControlCenter --collect-all pynput --collect-submodules winrt --collect-all webview --collect-all pythonnet --collect-all clr_loader --paths "$RepoRoot" --add-data "src;src" --add-data "..\Frontend\ui;Frontend/ui" gui.py
     if ($LASTEXITCODE -ne 0) { throw "Control Center packaging failed." }
     $BuiltGui = Join-Path $SourceDir "dist\AirKeys-ControlCenter\AirKeys-ControlCenter.exe"
     if (-not (Test-Path $BuiltGui)) { throw "Control Center executable was not produced." }
