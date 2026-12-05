@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""PyWebView host and narrow API bridge for the HTML/CSS/JS Control Center."""
+"""Local HTTP server and API bridge for the AirKeys HTML/CSS/JS Control Center."""
 from __future__ import annotations
+
+import argparse
 import contextlib
 import io
+import json
+import mimetypes
 import sys
 import threading
+import webbrowser
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 # Source Code contains the existing BLE/CLI backend; keep it separate from UI.
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -13,14 +21,17 @@ _SOURCE_DIR = _REPO_ROOT / "Source Code"
 if str(_SOURCE_DIR) not in sys.path:
     sys.path.insert(0, str(_SOURCE_DIR))
 
-import webview
 import cli
 from app.platforms import android, ios
 
 PROFILES = {"Android": android, "iPhone": ios}
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
 
 
 class AirKeysAPI:
+    """Thread-safe backend operations exposed to the Control Center UI."""
+
     def __init__(self):
         self._operation_lock = threading.Lock()
 
@@ -34,7 +45,9 @@ class AirKeysAPI:
             state = None
         connected = bool(state and state.get("connected"))
         return {
-            "running": bool(pid), "connected": connected, "pid": pid,
+            "running": bool(pid),
+            "connected": connected,
+            "pid": pid,
             "subscriber": (state or {}).get("subscriber_id"),
             "forwarding": (state or {}).get("forwarding_enabled", True),
             "reports_sent": (state or {}).get("reports_sent", 0),
@@ -72,7 +85,10 @@ class AirKeysAPI:
         if not clipboard_text:
             return {"ok": False, "message": "The Windows clipboard does not contain plain text."}
         ok, message = cli.send_text_ipc(clipboard_text)
-        return {"ok": ok, "message": message if not ok else "Clipboard text queued (" + str(len(clipboard_text)) + " characters)."}
+        return {
+            "ok": ok,
+            "message": message if not ok else f"Clipboard text queued ({len(clipboard_text)} characters).",
+        }
 
     def get_logs(self):
         try:
@@ -86,24 +102,116 @@ class AirKeysAPI:
         return {"ok": not problems, "problems": problems}
 
 
-def main():
+def _make_handler(api: AirKeysAPI, ui_dir: Path):
+    """Create a request handler serving Frontend/ui static assets and JSON API routes."""
+    ui_root = ui_dir.resolve()
+    get_routes = {
+        "/api/get_profiles": api.get_profiles,
+        "/api/get_status": api.get_status,
+        "/api/get_logs": api.get_logs,
+        "/api/check_environment": api.check_environment,
+    }
+    post_routes = {
+        "/api/start_service": api.start_service,
+        "/api/stop_service": api.stop_service,
+        "/api/send_clipboard": api.send_clipboard,
+    }
+
+    class ControlCenterHandler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            return
+
+        def _send_json(self, payload, status=HTTPStatus.OK):
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _handle_api(self, routes):
+            handler = routes.get(urlparse(self.path).path)
+            if handler is None:
+                self._send_json({"ok": False, "message": "Unknown API endpoint."}, HTTPStatus.NOT_FOUND)
+                return
+            try:
+                self._send_json(handler())
+            except Exception as exc:
+                self._send_json({"ok": False, "message": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+        def do_GET(self):
+            path = urlparse(self.path).path
+            if path.startswith("/api/"):
+                self._handle_api(get_routes)
+                return
+
+            rel = "index.html" if path in ("", "/") else unquote(path.lstrip("/"))
+            target = (ui_root / rel).resolve()
+            if not target.is_relative_to(ui_root) or not target.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+                return
+
+            content_type, _ = mimetypes.guess_type(str(target))
+            data = target.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", f"{content_type or 'application/octet-stream'}; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            if urlparse(self.path).path.startswith("/api/"):
+                self._handle_api(post_routes)
+                return
+            self.send_error(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
+
+    return ControlCenterHandler
+
+
+def create_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, ui_dir: Path | None = None) -> ThreadingHTTPServer:
+    """Create the Control Center HTTP server, falling back to an ephemeral port if needed."""
+    bundle_root = Path(getattr(sys, "_MEIPASS", _REPO_ROOT))
+    resolved_ui = ui_dir or (bundle_root / "Frontend" / "ui")
+    if not (resolved_ui / "index.html").is_file():
+        raise SystemExit("AirKeys frontend assets are missing: " + str(resolved_ui / "index.html"))
+
+    handler_cls = _make_handler(AirKeysAPI(), resolved_ui)
+    try:
+        return ThreadingHTTPServer((host, port), handler_cls)
+    except OSError:
+        return ThreadingHTTPServer((host, 0), handler_cls)
+
+
+def main(argv=None):
     if sys.platform != "win32":
         raise SystemExit("AirKeys Control Center requires Windows 10/11.")
     if len(sys.argv) > 1 and sys.argv[1] == "__service__":
         cli.main()
         return
 
-    # PyInstaller extracts bundled data under _MEIPASS; source runs use repo root.
-    bundle_root = Path(getattr(sys, "_MEIPASS", _REPO_ROOT))
-    frontend = bundle_root / "Frontend" / "ui" / "index.html"
-    if not frontend.is_file():
-        raise SystemExit("AirKeys frontend assets are missing: " + str(frontend))
-    webview.create_window(
-        "AirKeys · Control Center", url=frontend.as_uri(), js_api=AirKeysAPI(),
-        width=1240, height=820, min_size=(980, 680), background_color="#080b12",
-        text_select=False,
-    )
-    webview.start(debug=False)
+    parser = argparse.ArgumentParser(description="AirKeys Control Center local server")
+    parser.add_argument("--host", default=DEFAULT_HOST)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--no-browser", action="store_true", help="Do not open the browser automatically.")
+    args = parser.parse_args(argv)
+
+    server = create_server(host=args.host, port=args.port)
+    actual_host, actual_port = server.server_address
+    url = f"http://{actual_host}:{actual_port}/"
+    print(f"AirKeys Control Center running at {url}")
+    print("Press Ctrl+C to stop the server.")
+
+    if not args.no_browser:
+        threading.Timer(0.25, webbrowser.open, args=(url,)).start()
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping AirKeys Control Center server...")
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":

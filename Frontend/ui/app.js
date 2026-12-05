@@ -8,9 +8,18 @@
     const el = $("#toast"); el.textContent = message; el.className = "toast show" + (error ? " error" : "");
     clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.className = "toast", 3600);
   }
+  const postMethods = new Set(["start_service", "stop_service", "send_clipboard"]);
   async function api(name) {
-    if (!window.pywebview || !window.pywebview.api) throw new Error("Desktop bridge is not ready. Restart AirKeys.");
-    return await window.pywebview.api[name]();
+    if (window.pywebview && window.pywebview.api) {
+      return await window.pywebview.api[name]();
+    }
+    const response = await fetch("/api/" + name, {
+      method: postMethods.has(name) ? "POST" : "GET",
+      headers: { "Accept": "application/json" }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Server request failed (" + response.status + ")");
+    return data;
   }
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -121,7 +130,10 @@
   document.querySelectorAll("[data-close-modal]").forEach(button => button.addEventListener("click", closeModal));
   document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
 
-  window.addEventListener("pywebviewready", async () => {
+  let initialized = false;
+  async function init() {
+    if (initialized) return;
+    initialized = true;
     try {
       state.profiles = await api("get_profiles");
       $("#receiver").disabled = false;
@@ -130,5 +142,12 @@
       await refreshStatus();
       setInterval(() => { if (state.page === "overview" && !state.busy) refreshStatus(); }, 1800);
     } catch (error) { toast(error.message, true); }
-  });
+  }
+
+  window.addEventListener("pywebviewready", init);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { if (!window.pywebview) init(); });
+  } else if (!window.pywebview) {
+    init();
+  }
 })();

@@ -19,7 +19,7 @@ if not exist "%PYTHON%" (
 )
 
 echo [2/3] Checking AirKeys dependencies...
-"%PYTHON%" -c "import webview, pynput, winrt" >nul 2>nul
+"%PYTHON%" -c "import pynput, winrt" >nul 2>nul
 if errorlevel 1 (
   echo Installing required packages. This may take a few minutes on first launch...
   "%PYTHON%" -m pip install --upgrade pip
@@ -28,8 +28,8 @@ if errorlevel 1 (
   if errorlevel 1 goto :failed
 )
 
-echo [3/3] Launching AirKeys Control Center...
-"%PYTHON%" "%~dp0Source Code\gui.py"
+echo [3/3] Starting AirKeys Control Center server...
+"%PYTHON%" "%~dp0Frontend\bridge.py"
 if errorlevel 1 goto :failed
 endlocal
 exit /b 0
