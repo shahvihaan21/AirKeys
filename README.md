@@ -14,7 +14,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 
 ---
 
-> <strong>AirKeys v1.1.0 is available</strong> — The latest Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
+> <strong>AirKeys v1.2.0 is available</strong> — The latest Windows x64 release is published. AirKeys remains experimental: discovery, pairing, GATT subscription, input delivery, and reconnection depend on the Bluetooth adapter, its driver, and the receiving device. A successful build does not certify compatibility across hardware.
 
 ## ✨ What AirKeys brings to the table
 
@@ -69,15 +69,15 @@ When you launch **Start AirKeys**, the Control Center first asks whether the rec
 
 ### Option 1 — Install AirKeys (recommended)
 
-**Download AirKeys v1.1.0:** [Latest release — v1.1.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.1.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
+**Download AirKeys v1.2.0:** [Latest release — v1.2.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.2.0) · [All releases](https://github.com/shahvihaan21/AirKeys/releases)
 
 The release includes three verified upload assets:
 
-- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/AirKeys-Setup-x64.exe) — recommended installer.
-- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/AirKeys-portable-windows-x64.zip) — portable build.
-- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.1.0/SHA256SUMS.txt) — SHA-256 checksums.
+- [`AirKeys-Setup-x64.exe`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.2.0/AirKeys-Setup-x64.exe) — recommended installer.
+- [`AirKeys-portable-windows-x64.zip`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.2.0/AirKeys-portable-windows-x64.zip) — portable build.
+- [`SHA256SUMS.txt`](https://github.com/shahvihaan21/AirKeys/releases/download/v1.2.0/SHA256SUMS.txt) — SHA-256 checksums.
 
-### Install AirKeys v1.1.0
+### Install AirKeys v1.2.0
 
 1. Download `AirKeys-Setup-x64.exe` from the latest release.
 2. Run the installer. **Python is not required.**
@@ -223,7 +223,7 @@ CI reuses its already-installed, pip-cached Python environment for packaging rat
 
 To build locally, install Python 3.10+ and Inno Setup 6, then run `& ".\Source Code\build.ps1"` from the repository root in PowerShell. Use `-SkipInstaller` for the portable ZIP only. Full instructions and validation requirements are in [`Source Code/BUILDING.md`](Source%20Code/BUILDING.md).
 
-AirKeys v1.1.0 (`v1.1.0`) packages the updated one-click Control Center server and UI after the GitHub Actions workflow completes successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
+AirKeys v1.2.0 (`v1.2.0`) packages the updated one-click Control Center server and UI after the GitHub Actions workflow completes successfully. CI validates the automated test suite, standalone packaging, Inno Setup compilation, and checksum generation. **CI success is not a substitute for independent testing on a clean Windows machine or proof of compatibility with every Bluetooth adapter and receiving device.** The installer is unsigned; Windows may show an unknown-publisher warning.
 
 ## 🔧 Under the hood
 
