@@ -118,8 +118,7 @@ class AirKeysControlCenter:
         )
         self.device_combo.pack(fill="x", padx=17)
         self.device_combo.bind("<<ComboboxSelected>>", self._on_device_change)
-        tk.Label(self.sidebar, text="Choose the phone or tablet
-receiving keyboard input.",
+        tk.Label(self.sidebar, text="Choose the phone or tablet\nreceiving keyboard input.",
                  bg=SIDEBAR, fg=MUTED, justify="left",
                  font=("Segoe UI", 8)).pack(anchor="w", padx=20, pady=(9, 0))
 
