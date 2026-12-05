@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
 """PyWebView host and narrow API bridge for the HTML/CSS/JS Control Center."""
 from __future__ import annotations
-import contextlib, io, sys, threading
+import contextlib
+import io
+import sys
+import threading
 from pathlib import Path
+
+# Source Code contains the existing BLE/CLI backend; keep it separate from UI.
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SOURCE_DIR = _REPO_ROOT / "Source Code"
+if str(_SOURCE_DIR) not in sys.path:
+    sys.path.insert(0, str(_SOURCE_DIR))
+
 import webview
 import cli
 from app.platforms import android, ios
 
 PROFILES = {"Android": android, "iPhone": ios}
+
 
 class AirKeysAPI:
     def __init__(self):
@@ -57,11 +68,11 @@ class AirKeysAPI:
             return {"ok": False, "message": "Start AirKeys before sending clipboard text."}
         if not state or not state.get("connected"):
             return {"ok": False, "message": "No phone is connected. Pair your receiver over Bluetooth first."}
-        text = cli.get_clipboard_text()
-        if not text:
+        clipboard_text = cli.get_clipboard_text()
+        if not clipboard_text:
             return {"ok": False, "message": "The Windows clipboard does not contain plain text."}
-        ok, message = cli.send_text_ipc(text)
-        return {"ok": ok, "message": message if not ok else "Clipboard text queued (" + str(len(text)) + " characters)."}
+        ok, message = cli.send_text_ipc(clipboard_text)
+        return {"ok": ok, "message": message if not ok else "Clipboard text queued (" + str(len(clipboard_text)) + " characters)."}
 
     def get_logs(self):
         try:
@@ -74,13 +85,17 @@ class AirKeysAPI:
         problems = cli.environment_problems()
         return {"ok": not problems, "problems": problems}
 
+
 def main():
     if sys.platform != "win32":
         raise SystemExit("AirKeys Control Center requires Windows 10/11.")
     if len(sys.argv) > 1 and sys.argv[1] == "__service__":
         cli.main()
         return
-    frontend = Path(__file__).resolve().parent / "ui" / "index.html"
+
+    # PyInstaller extracts bundled data under _MEIPASS; source runs use repo root.
+    bundle_root = Path(getattr(sys, "_MEIPASS", _REPO_ROOT))
+    frontend = bundle_root / "Frontend" / "ui" / "index.html"
     if not frontend.is_file():
         raise SystemExit("AirKeys frontend assets are missing: " + str(frontend))
     webview.create_window(
@@ -89,6 +104,7 @@ def main():
         text_select=False,
     )
     webview.start(debug=False)
+
 
 if __name__ == "__main__":
     main()
