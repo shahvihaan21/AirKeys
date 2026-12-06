@@ -70,6 +70,8 @@
   }
   function setBusy(busy, label = "") {
     state.busy = busy; $("#start-button").disabled = busy; $("#stop-button").disabled = busy;
+    const phoneOnlyButton = $("#phone-only-toggle");
+    if (phoneOnlyButton && busy) phoneOnlyButton.disabled = true;
     $("#operation-state").textContent = label;
   }
   async function refreshStatus() {
