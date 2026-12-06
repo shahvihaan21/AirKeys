@@ -437,6 +437,8 @@ def queue_phone_only_mode(enabled: bool) -> dict:
     state = get_runtime_state() or {}
     if enabled and not state.get("connected"):
         return {"ok": False, "message": "Connect your phone before enabling Phone-only Mode."}
+    if enabled and not state.get("forwarding_enabled", True):
+        return {"ok": False, "message": "Resume BLE forwarding with F12 before enabling Phone-only Mode."}
     try:
         with open(CMD_FILE, "a", encoding="utf-8") as handle:
             handle.write("phone_only:on\n" if enabled else "phone_only:off\n")
