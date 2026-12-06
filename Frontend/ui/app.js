@@ -1,6 +1,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null };
+  const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false };
   const pages = ["overview", "features", "activity"];
   const symbols = { onscreen: "⌨", clipboard: "▤", voice: "◉", emoji: "☺" };
 
@@ -8,7 +8,7 @@
     const el = $("#toast"); el.textContent = message; el.className = "toast show" + (error ? " error" : "");
     clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.className = "toast", 3600);
   }
-  const postMethods = new Set(["start_service", "stop_service", "send_clipboard"]);
+  const postMethods = new Set(["start_service", "stop_service", "send_clipboard", "enable_phone_only_mode", "disable_phone_only_mode"]);
   async function api(name) {
     if (window.pywebview && window.pywebview.api) {
       return await window.pywebview.api[name]();
@@ -95,6 +95,23 @@
       $("#metric-connection-detail").textContent = status.connected ? (status.subscriber || "BLE HID subscribed") : "BLE HID subscription";
       $("#metric-pid").textContent = status.pid ? "PID " + status.pid : "No active process";
       $("#metric-delivery").textContent = (status.reports_sent || 0) + " / " + (status.reports_failed || 0);
+      state.phoneOnly = !!status.phone_only_enabled;
+      const phoneOnlyButton = $("#phone-only-toggle");
+      const phoneOnlyCard = $("#phone-only-card");
+      if (phoneOnlyButton && phoneOnlyCard) {
+        phoneOnlyCard.dataset.enabled = String(state.phoneOnly);
+        phoneOnlyButton.textContent = state.phoneOnly ? "Disable mode" : "Enable mode";
+        phoneOnlyButton.className = "button " + (state.phoneOnly ? "primary" : "secondary");
+        phoneOnlyButton.disabled = state.busy || !status.running || !status.connected || !status.phone_only_supported;
+        $("#phone-only-status").textContent = state.phoneOnly ? "ON · PHONE ONLY" : "OFF";
+        $("#phone-only-description").textContent = state.phoneOnly
+          ? "Windows apps are not receiving your physical keystrokes. AirKeys is forwarding them to your connected phone."
+          : "Send typing to your connected phone without also typing into Windows apps.";
+        $("#phone-only-hint").textContent = !status.phone_only_supported
+          ? "This Windows session could not initialise the keyboard hook."
+          : !status.connected ? "Connect your phone to enable this mode."
+          : "Emergency unlock: press F12. Disconnecting or stopping AirKeys restores laptop typing.";
+      }
       $("#last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
     } catch (error) { toast(error.message, true); }
   }
@@ -106,6 +123,20 @@
       toast(result.message || (result.ok ? "Operation completed." : "Operation failed."), !result.ok);
     } catch (error) { toast(error.message, true); }
     finally { setBusy(false); await refreshStatus(); }
+  }
+  async function togglePhoneOnlyMode() {
+    if (state.busy) return;
+    const method = state.phoneOnly ? "disable_phone_only_mode" : "enable_phone_only_mode";
+    const button = $("#phone-only-toggle");
+    if (button) button.disabled = true;
+    try {
+      const result = await api(method);
+      toast(result.message || (result.ok ? "Phone-only Mode request sent." : "Could not change Phone-only Mode."), !result.ok);
+    } catch (error) {
+      toast(error.message, true);
+    } finally {
+      await refreshStatus();
+    }
   }
   async function sendClipboard() {
     try { const result = await api("send_clipboard"); toast(result.message, !result.ok); }
@@ -129,6 +160,7 @@
   $("#receiver").addEventListener("change", event => chooseReceiver(event.target.value));
   $("#start-button").addEventListener("click", () => serviceAction("start_service", "Starting service…"));
   $("#stop-button").addEventListener("click", () => serviceAction("stop_service", "Stopping service…"));
+  $("#phone-only-toggle").addEventListener("click", togglePhoneOnlyMode);
   $("#refresh-button").addEventListener("click", refreshStatus);
   $("#reload-logs").addEventListener("click", loadLogs);
   $("#check-environment").addEventListener("click", checkEnvironment);
