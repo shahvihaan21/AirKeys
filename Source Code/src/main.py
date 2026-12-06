@@ -46,6 +46,7 @@ from hid_report import (
     text_to_hid_reports,
 )
 from ble_hid_service import BleHidService
+from windows_input_lock import WindowsKeyboardBlocker
 
 def _get_runtime_dir() -> str:
     """Return directory for runtime state, IPC sentinels, and logs."""
@@ -90,6 +91,8 @@ _ble_service: BleHidService | None = None
 _loop: asyncio.AbstractEventLoop | None = None
 _exit_event = threading.Event()
 _is_forwarding_enabled = True  # Can be toggled on/off with F12
+_is_phone_only_enabled = False
+_keyboard_blocker = None
 _report_lock = threading.RLock()
 _pending_sends = set()
 _instance_mutex_handle = None
@@ -159,6 +162,8 @@ def _write_state(status: str = "advertising", connected: bool = False, subscribe
         "connected": connected,
         "subscriber_id": subscriber_id or (getattr(_ble_service, "current_subscriber_id", None) if _ble_service else None),
         "forwarding_enabled": _is_forwarding_enabled,
+        "phone_only_enabled": _is_phone_only_enabled,
+        "phone_only_supported": _keyboard_blocker is not None,
         "reports_sent": getattr(_ble_service, "sent_reports", 0) if _ble_service else 0,
         "reports_failed": getattr(_ble_service, "failed_reports", 0) if _ble_service else 0,
         "updated_at": time.time(),
@@ -210,6 +215,33 @@ def _schedule_send(report: bytes):
             )
 
     future.add_done_callback(_completed)
+
+
+def _set_phone_only_mode(enabled: bool, source: str = "dashboard") -> bool:
+    """Route keyboard input exclusively to the phone while a BLE host is subscribed."""
+    global _is_phone_only_enabled
+    enabled = bool(enabled)
+    if enabled:
+        if _keyboard_blocker is None:
+            log.error("Phone-only Mode is unavailable: Windows keyboard hook is not active.")
+            return False
+        if _ble_service is None or not _ble_service.has_subscribers:
+            log.warning("Phone-only Mode requires a connected phone.")
+            return False
+    if enabled == _is_phone_only_enabled:
+        return True
+    _is_phone_only_enabled = enabled
+    log.info(
+        "Phone-only Mode enabled: local Windows typing is suppressed."
+        if enabled else f"Phone-only Mode disabled ({source}); laptop typing restored."
+    )
+    if _ble_service:
+        _write_state(
+            status="connected" if _ble_service.has_subscribers else "advertising",
+            connected=_ble_service.has_subscribers,
+            subscriber_id=_ble_service.current_subscriber_id,
+        )
+    return True
 
 
 def _toggle_forwarding():
@@ -358,9 +390,14 @@ def queue_text_cmd(text: str) -> bool:
 
 def _on_key_press(key):
     """pynput callback — runs in listener thread."""
-    # F12 toggles forwarding switch
+    # F12 is the emergency local-input unlock while Phone-only Mode is active.
     if key == kb.Key.f12:
-        _toggle_forwarding()
+        if _is_phone_only_enabled:
+            if _keyboard_blocker:
+                _keyboard_blocker.request_unlock_key()
+            _set_phone_only_mode(False, "F12 emergency unlock")
+        else:
+            _toggle_forwarding()
         return
 
     # If forwarding is muted, ignore keystrokes
@@ -438,7 +475,7 @@ def _remove_pid():
 
 
 async def _main():
-    global _ble_service, _loop
+    global _ble_service, _loop, _keyboard_blocker, _is_phone_only_enabled
     _loop = asyncio.get_running_loop()
 
     if not _acquire_instance_mutex():
@@ -455,6 +492,7 @@ async def _main():
             log.info("Phone disconnected or unsubscribed.")
             with _report_lock:
                 _report_builder.release_all()
+            _set_phone_only_mode(False, "phone disconnected")
             _write_state(status="advertising", connected=False, subscriber_id=None)
 
     _ble_service = BleHidService(on_subscriber_change=on_subscriber_change)
@@ -489,7 +527,22 @@ async def _main():
         except Exception:
             pass
 
-    # Start keyboard listener
+    # Install the conditional blocker BEFORE pynput. Its hook runs after
+    # pynput has captured each physical event, allowing BLE forwarding while
+    # preventing the same event from reaching Windows applications.
+    _keyboard_blocker = None
+    try:
+        blocker = WindowsKeyboardBlocker(
+            lambda: _is_phone_only_enabled,
+            on_error=lambda message: log.error(message),
+        )
+        blocker.start()
+        _keyboard_blocker = blocker
+        log.info("Windows keyboard suppression hook is ready (Phone-only Mode available).")
+    except Exception as e:
+        log.error(f"Phone-only Mode unavailable; normal AirKeys operation will continue: {e}")
+
+    # Start keyboard listener after the blocker so BLE capture runs first.
     listener = kb.Listener(on_press=_on_key_press, on_release=_on_key_release)
     listener.start()
 
@@ -523,7 +576,11 @@ async def _main():
                         except Exception:
                             pass
                         for line in lines:
-                            if line.startswith("shortcut:"):
+                            if line.startswith("phone_only:"):
+                                requested = line.split(":", 1)[1].strip().lower() == "on"
+                                if not _set_phone_only_mode(requested, "dashboard"):
+                                    log.warning("Dashboard Phone-only Mode request was rejected.")
+                            elif line.startswith("shortcut:"):
                                 shortcut_str = line[len("shortcut:"):].strip()
                                 asyncio.create_task(_send_shortcut_coro(shortcut_str))
                             elif line.startswith("text:"):
@@ -542,9 +599,16 @@ async def _main():
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
-        # Immediate mute to reject any new keystrokes during shutdown
+        # Restore local keyboard input before shutting down any capture hooks.
+        _is_phone_only_enabled = False
         _is_forwarding_enabled = False
         listener.stop()
+        if _keyboard_blocker:
+            try:
+                _keyboard_blocker.stop()
+            except Exception as e:
+                log.warning(f"Could not stop Windows keyboard hook cleanly: {e}")
+            _keyboard_blocker = None
         if _ble_service:
             try:
                 with _report_lock:
