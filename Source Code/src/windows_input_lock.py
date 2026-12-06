@@ -78,6 +78,8 @@ class WindowsKeyboardBlocker:
             user32 = ctypes.WinDLL("user32", use_last_error=True)
             kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
             self._user32 = user32
+            kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+            kernel32.GetModuleHandleW.restype = ctypes.c_void_p
             self._thread_id = kernel32.GetCurrentThreadId()
 
             lresult = ctypes.c_ssize_t
