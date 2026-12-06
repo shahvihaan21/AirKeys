@@ -228,6 +228,9 @@ def _set_phone_only_mode(enabled: bool, source: str = "dashboard") -> bool:
         if _ble_service is None or not _ble_service.has_subscribers:
             log.warning("Phone-only Mode requires a connected phone.")
             return False
+        if not _is_forwarding_enabled:
+            log.warning("Resume BLE forwarding before enabling Phone-only Mode.")
+            return False
     if enabled == _is_phone_only_enabled:
         return True
     _is_phone_only_enabled = enabled
