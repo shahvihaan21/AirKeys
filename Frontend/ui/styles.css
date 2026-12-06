@@ -647,3 +647,36 @@ button, select { font: inherit; }
   .sidebar { width: 210px; flex-basis: 210px; }
   .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* --- Phone-only Mode --- */
+.phone-only-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 22px 24px;
+  margin: 0 0 30px;
+  background: linear-gradient(115deg, #121e31, #101827);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.phone-only-card[data-enabled="true"] {
+  border-color: #2e8c70;
+  box-shadow: 0 0 26px #39d9a014, inset 0 0 22px #39d9a00a;
+}
+.phone-only-copy h3 { margin: 7px 0 6px; font-size: 17px; letter-spacing: -.3px; }
+.phone-only-copy p { margin: 0 0 7px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.phone-only-copy small { color: #71839c; font-size: 10px; }
+.phone-only-control { display: flex; align-items: center; gap: 13px; flex-shrink: 0; }
+.phone-only-status {
+  color: #8292aa;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.phone-only-card[data-enabled="true"] .phone-only-status { color: var(--green); }
+@media (max-width: 760px) {
+  .phone-only-card { align-items: flex-start; flex-direction: column; }
+  .phone-only-control { width: 100%; justify-content: space-between; }
+}
