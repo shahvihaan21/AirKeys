@@ -50,6 +50,8 @@ class AirKeysAPI:
             "pid": pid,
             "subscriber": (state or {}).get("subscriber_id"),
             "forwarding": (state or {}).get("forwarding_enabled", True),
+            "phone_only_enabled": (state or {}).get("phone_only_enabled", False),
+            "phone_only_supported": (state or {}).get("phone_only_supported", False),
             "reports_sent": (state or {}).get("reports_sent", 0),
             "reports_failed": (state or {}).get("reports_failed", 0),
         }
@@ -73,6 +75,14 @@ class AirKeysAPI:
 
     def stop_service(self):
         return self._run_operation(cli.cmd_off, "AirKeys stopped.", "AirKeys could not stop.")
+
+    def enable_phone_only_mode(self):
+        return cli.queue_phone_only_mode(True)
+
+    def disable_phone_only_mode(self):
+        # Disabling is always safe; if the service is already stopped, Windows
+        # has already released its process-owned keyboard hook.
+        return cli.queue_phone_only_mode(False)
 
     def send_clipboard(self):
         pid = cli.get_current_pid()
@@ -115,6 +125,8 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
         "/api/start_service": api.start_service,
         "/api/stop_service": api.stop_service,
         "/api/send_clipboard": api.send_clipboard,
+        "/api/enable_phone_only_mode": api.enable_phone_only_mode,
+        "/api/disable_phone_only_mode": api.disable_phone_only_mode,
     }
 
     class ControlCenterHandler(BaseHTTPRequestHandler):
