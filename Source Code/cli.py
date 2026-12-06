@@ -427,6 +427,25 @@ def cmd_off(args=None):
     print("  AirKeys stopped successfully; the BLE service is no longer running.\n")
     return 0
 
+def queue_phone_only_mode(enabled: bool) -> dict:
+    """Queue a Phone-only Mode change for the background BLE service."""
+    pid = get_current_pid()
+    if pid is None:
+        return {"ok": False, "message": "Start AirKeys before enabling Phone-only Mode."}
+    state = get_runtime_state() or {}
+    if enabled and not state.get("connected"):
+        return {"ok": False, "message": "Connect your phone before enabling Phone-only Mode."}
+    try:
+        with open(CMD_FILE, "a", encoding="utf-8") as handle:
+            handle.write("phone_only:on\n" if enabled else "phone_only:off\n")
+        return {
+            "ok": True,
+            "message": "Phone-only Mode change queued. The dashboard will update when applied.",
+        }
+    except OSError as exc:
+        return {"ok": False, "message": f"Could not queue Phone-only Mode change: {exc}"}
+
+
 def cmd_switch(args=None):
     """Toggle the ON/OFF switch."""
     interactive = getattr(args, "interactive", False)
