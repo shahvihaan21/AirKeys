@@ -431,6 +431,8 @@ def queue_phone_only_mode(enabled: bool) -> dict:
     """Queue a Phone-only Mode change for the background BLE service."""
     pid = get_current_pid()
     if pid is None:
+        if not enabled:
+            return {"ok": True, "message": "AirKeys is stopped; laptop keyboard input is already restored."}
         return {"ok": False, "message": "Start AirKeys before enabling Phone-only Mode."}
     state = get_runtime_state() or {}
     if enabled and not state.get("connected"):
