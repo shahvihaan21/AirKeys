@@ -104,7 +104,7 @@
         phoneOnlyCard.dataset.enabled = String(state.phoneOnly);
         phoneOnlyButton.textContent = state.phoneOnly ? "Disable mode" : "Enable mode";
         phoneOnlyButton.className = "button " + (state.phoneOnly ? "primary" : "secondary");
-        phoneOnlyButton.disabled = state.busy || !status.running || !status.connected || !status.phone_only_supported;
+        phoneOnlyButton.disabled = state.busy || !status.running || !status.connected || !status.phone_only_supported || (!state.phoneOnly && !status.forwarding);
         $("#phone-only-status").textContent = state.phoneOnly ? "ON · PHONE ONLY" : "OFF";
         $("#phone-only-description").textContent = state.phoneOnly
           ? "Windows apps are not receiving your physical keystrokes. AirKeys is forwarding them to your connected phone."
@@ -112,6 +112,7 @@
         $("#phone-only-hint").textContent = !status.phone_only_supported
           ? "This Windows session could not initialise the keyboard hook."
           : !status.connected ? "Connect your phone to enable this mode."
+          : !status.forwarding && !state.phoneOnly ? "Resume BLE forwarding with F12 before enabling this mode."
           : "Emergency unlock: press F12. Disconnecting or stopping AirKeys restores laptop typing.";
       }
       $("#last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
