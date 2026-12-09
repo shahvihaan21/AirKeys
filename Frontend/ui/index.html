@@ -142,11 +142,25 @@
               <h3>Connection diagnostics</h3>
             </div><span id="last-updated">Waiting for update</span>
           </div>
-          <div class="metrics-grid">
-            <article class="metric-card panel"><i>⌁</i><small>RECEIVER</small><strong id="metric-receiver">Not selected</strong><em>Active platform profile</em></article>
-            <article class="metric-card panel"><i>⌁</i><small>BLUETOOTH LINK</small><strong id="metric-connection">Checking…</strong><em id="metric-connection-detail">BLE HID subscription</em></article>
-            <article class="metric-card panel"><i>▣</i><small>SERVICE PROCESS</small><strong id="metric-pid">—</strong><em>Verified local process</em></article>
-            <article class="metric-card panel"><i>⌨</i><small>HID DELIVERY</small><strong id="metric-delivery">—</strong><em>Reports sent / failed</em></article>
+          <div class="metrics-grid telemetry-grid">
+            <article class="metric-card telemetry-card panel">
+              <div class="metric-top"><i>▣</i><span class="metric-kicker">PROFILE</span></div>
+              <small>RECEIVER</small><strong id="metric-receiver">Not selected</strong><em>Active platform profile</em>
+            </article>
+            <article class="metric-card telemetry-card bluetooth-card panel">
+              <div class="metric-top"><i>⌁</i><span class="metric-live"><b></b> LINK STATUS</span></div>
+              <small>BLUETOOTH LINK</small><strong id="metric-connection">Checking…</strong>
+              <span class="device-alias" id="metric-device-alias">VPhone</span>
+              <em id="metric-connection-detail">BLE HID subscription</em>
+            </article>
+            <article class="metric-card telemetry-card panel">
+              <div class="metric-top"><i>▤</i><span class="metric-kicker">PROCESS</span></div>
+              <small>SERVICE PROCESS</small><strong id="metric-pid">—</strong><em>Verified local process</em>
+            </article>
+            <article class="metric-card telemetry-card delivery-card panel">
+              <div class="metric-top"><i>⌨</i><span class="metric-kicker">TRAFFIC</span></div>
+              <small>HID DELIVERY</small><strong id="metric-delivery">—</strong><em>Reports sent / failed</em>
+            </article>
           </div>
           <div class="info-strip"><b>i</b><span>Pair your phone with <strong>AirKeys</strong> in Bluetooth settings after starting the service. unpair and Repair the device if needed.</span></div>
         </section>
