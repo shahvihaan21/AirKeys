@@ -680,3 +680,146 @@ button, select { font: inherit; }
   .phone-only-card { align-items: flex-start; flex-direction: column; }
   .phone-only-control { width: 100%; justify-content: space-between; }
 }
+
+
+/* --- Live telemetry refresh --- */
+.section-heading:has(+ .telemetry-grid) {
+  align-items: center;
+  margin-top: 2px;
+  margin-bottom: 13px;
+}
+.section-heading:has(+ .telemetry-grid) h3 {
+  font-size: 18px;
+  letter-spacing: -.45px;
+}
+.section-heading:has(+ .telemetry-grid) > span {
+  padding: 7px 10px;
+  border: 1px solid #263950;
+  border-radius: 8px;
+  background: #101b2b;
+  color: #8fa3bd;
+  font-variant-numeric: tabular-nums;
+}
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr 1fr;
+  gap: 13px;
+}
+.telemetry-card {
+  position: relative;
+  min-width: 0;
+  min-height: 150px;
+  padding: 17px 18px 16px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #14243a 0%, #101a29 78%);
+  border-color: #2b405b;
+  box-shadow: 0 9px 26px #00000020, inset 0 1px 0 #ffffff08;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.telemetry-card:hover {
+  transform: translateY(-2px);
+  border-color: #456286;
+  box-shadow: 0 13px 30px #00000030, inset 0 1px 0 #ffffff0b;
+}
+.metric-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+}
+.telemetry-card .metric-top > i {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border: 1px solid #3a5276;
+  border-radius: 9px;
+  background: #21385b;
+  color: #b7c9ff;
+  font-size: 15px;
+}
+.metric-kicker, .metric-live {
+  color: #7188a5;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1.15px;
+}
+.metric-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #275b4c;
+  border-radius: 20px;
+  background: #123128;
+  color: #67dcb2;
+}
+.metric-live b {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #43d7a0;
+  box-shadow: 0 0 9px #43d7a088;
+}
+.telemetry-card > small {
+  color: #8297b2;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1.35px;
+}
+.telemetry-card > strong {
+  display: block;
+  margin-top: 8px;
+  color: #f0f5ff;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -.55px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.telemetry-card > em {
+  display: block;
+  margin-top: 7px;
+  color: #8194ad;
+  font-size: 9px;
+  line-height: 1.45;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.bluetooth-card {
+  border-color: #38577a;
+  background: linear-gradient(145deg, #1a304c 0%, #122136 78%);
+}
+.bluetooth-card .metric-top > i {
+  border-color: #466895;
+  background: #2a4770;
+  color: #c5d5ff;
+}
+.bluetooth-card > strong { font-size: 18px; }
+.device-alias {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 7px;
+  padding: 4px 9px;
+  border: 1px solid #3a5680;
+  border-radius: 7px;
+  background: #233b60;
+  color: #c8d7ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .35px;
+}
+.bluetooth-card[data-connected="false"] .device-alias { display: none; }
+.delivery-card > strong { letter-spacing: -.2px; }
+@media (max-width: 1250px) {
+  .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .telemetry-grid { grid-template-columns: 1fr; }
+  .telemetry-card { min-height: 128px; }
+  .section-heading:has(+ .telemetry-grid) { align-items: flex-start; flex-direction: column; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .telemetry-card { transition: none; }
+  .telemetry-card:hover { transform: none; }
+}
