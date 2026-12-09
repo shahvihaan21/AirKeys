@@ -3,6 +3,14 @@
   const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false };
   const pages = ["overview", "features", "activity"];
   const symbols = { onscreen: "⌨", clipboard: "▤", voice: "◉", emoji: "☺" };
+  // The Windows BLE endpoint remains the connection key; VPhone is its frontend-only display alias.
+  const deviceAliases = new Map([
+    ["bluetoothle#bluetoothle28:0c:50:dd:43:38-73:2a:8c:f9:49:c1", "VPhone"]
+  ]);
+  function resolveDeviceAlias(subscriber) {
+    const key = String(subscriber || "").trim().toLowerCase();
+    return deviceAliases.get(key) || (key ? "Connected phone" : ""); 
+  }
 
   function toast(message, error = false) {
     const el = $("#toast"); el.textContent = message; el.className = "toast show" + (error ? " error" : "");
@@ -94,7 +102,12 @@
       $("#stop-button").disabled = state.busy || !status.running;
       $("#metric-receiver").textContent = state.platform || "Not selected";
       $("#metric-connection").textContent = status.connected ? "Connected" : status.running ? "Advertising" : "Not running";
-      $("#metric-connection-detail").textContent = status.connected ? (status.subscriber || "BLE HID subscribed") : "BLE HID subscription";
+      const deviceAlias = resolveDeviceAlias(status.subscriber);
+      $("#metric-device-alias").textContent = deviceAlias;
+      $(".bluetooth-card").dataset.connected = String(!!status.connected);
+      $("#metric-connection-detail").textContent = status.connected
+        ? (deviceAlias ? "Bluetooth LE · " + deviceAlias : "BLE HID subscribed")
+        : "BLE HID subscription";
       $("#metric-pid").textContent = status.pid ? "PID " + status.pid : "No active process";
       $("#metric-delivery").textContent = (status.reports_sent || 0) + " / " + (status.reports_failed || 0);
       state.phoneOnly = !!status.phone_only_enabled;
