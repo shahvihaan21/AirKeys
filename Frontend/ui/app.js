@@ -78,7 +78,7 @@
     state.devices = Array.isArray(devices) ? devices : [];
     const count = state.devices.length;
     const countLabel = $("#device-count");
-    if (countLabel) countLabel.textContent = count + (count === 1 ? " connected" : " connected");
+    if (countLabel) countLabel.textContent = count + " connected";
     const grid = $("#device-grid");
     if (!grid) return;
     if (!count) {
@@ -116,16 +116,17 @@
       const badge = $("#service-badge");
       badge.className = "status-badge " + visualState;
       badge.innerHTML = "<i></i> " + (status.connected ? "CONNECTED" : status.running ? "ADVERTISING" : "OFFLINE");
-      $("#service-heading").textContent = status.connected ? "Phone connected" : status.running ? "Waiting for receiver" : "AirKeys is stopped";
+      $("#service-heading").textContent = status.connected ? (connectedDevices.length === 1 ? "Phone connected" : connectedDevices.length + " devices connected") : status.running ? "Waiting for receiver" : "AirKeys is stopped";
       $("#service-description").textContent = status.connected
-        ? "Bluetooth HID is subscribed. Your laptop keyboard can send input to the receiver."
+        ? "Bluetooth HID is subscribed. Your laptop keyboard is broadcasting input to all connected devices."
         : status.running ? "AirKeys is advertising. Pair or reconnect your phone in Bluetooth settings."
         : "Start the service to advertise this laptop as a Bluetooth keyboard.";
       $("#start-button").disabled = state.busy || status.running;
       $("#stop-button").disabled = state.busy || !status.running;
       $("#metric-receiver").textContent = state.platform || "Not selected";
       $("#metric-connection").textContent = status.connected ? "Connected" : status.running ? "Advertising" : "Not running";
-      const deviceAlias = resolveDeviceAlias(status.subscriber);
+      const connectedDevices = Array.isArray(status.devices) ? status.devices : [];
+      const deviceAlias = connectedDevices.length === 1 ? connectedDevices[0].alias : connectedDevices.length > 1 ? connectedDevices.length + " devices" : "";
       $("#metric-device-alias").textContent = deviceAlias;
       $(".bluetooth-card").dataset.connected = String(!!status.connected);
       $("#metric-connection-detail").textContent = status.connected
@@ -144,7 +145,7 @@
         $("#phone-only-status").textContent = state.phoneOnly ? "ON · PHONE ONLY" : "OFF";
         $("#phone-only-description").textContent = state.phoneOnly
           ? "Windows apps are not receiving your physical keystrokes. AirKeys is forwarding them to your connected phone."
-          : "Send typing to your connected phone without also typing into Windows apps.";
+          : "Send typing to your connected device(s) without also typing into Windows apps.";
         $("#phone-only-hint").textContent = !status.phone_only_supported
           ? "This Windows session could not initialise the keyboard hook."
           : !status.connected ? "Connect your phone to enable this mode."
