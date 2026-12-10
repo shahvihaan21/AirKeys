@@ -50,7 +50,8 @@ flowchart LR
     B --> C[Key mapping and HID reports]
     C --> D[AirKeys BLE HID service]
     D --> E[Windows Bluetooth GATT]
-    E --> F[📱 Phone A]\n    E --> G[📱 Phone B / other subscribed hosts]
+    E --> F[📱 Phone A]
+    E --> G[📱 Phone B / other subscribed hosts]
 ```
 
 AirKeys captures supported key events, maps them to USB HID keyboard usages, builds standard eight-byte keyboard reports, and sends them through a local HID-over-GATT service to a subscribed host.
