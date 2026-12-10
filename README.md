@@ -25,6 +25,7 @@ AirKeys transforms supported keystrokes from your laptop into Bluetooth Low Ener
 | **Text sending** | Send custom text or clipboard contents to the connected device. |
 | **Instant pause / resume** | Press `F12` to mute or resume forwarding. |
 | **Desktop Control Center** | A modern HTML/CSS/JavaScript interface served by a one-click local server in your browser, with Android/iPhone profiles. |
+| **Multi-device manager** | Track multiple phones subscribed to the same BLE HID service, rename connected devices, and broadcast keyboard input to all of them concurrently. |
 | **Command-line control** | Start, stop, restart, inspect status, check Bluetooth capability, and view logs. |
 
 AirKeys uses the Windows Bluetooth stack and a BLE HID-over-GATT (HOGP) service. It does not implement Bluetooth Classic HID.
@@ -49,7 +50,7 @@ flowchart LR
     B --> C[Key mapping and HID reports]
     C --> D[AirKeys BLE HID service]
     D --> E[Windows Bluetooth GATT]
-    E --> F[📱 Compatible receiving device]
+    E --> F[📱 Phone A]\n    E --> G[📱 Phone B / other subscribed hosts]
 ```
 
 AirKeys captures supported key events, maps them to USB HID keyboard usages, builds standard eight-byte keyboard reports, and sends them through a local HID-over-GATT service to a subscribed host.
@@ -66,6 +67,14 @@ AirKeys keeps the application and development environment separate:
 ### Control Center
 
 When you launch **Start AirKeys**, the Control Center first asks whether the receiver is an **Android device** or an **iPhone**. It then displays the same four-item functionality menu for either platform: On-screen keyboard, Clipboard, Voice input, and Emoji keyboard. Clipboard sends Windows text to the phone; the other three entries provide OS-specific instructions because generic BLE HID cannot reliably open system keyboard, dictation, or emoji UI. Use the Control Center's Start AirKeys button to begin BLE advertising.
+
+### Multi-device manager
+
+The Control Center includes a **Devices** page. Start AirKeys once, then pair each phone with the laptop from that phone's Bluetooth settings. Windows exposes each subscribed host through the same BLE HID characteristic; AirKeys tracks the full subscriber list instead of treating the first phone as the only connection.
+
+**Keyboard reports are broadcast to every subscribed phone at the same time.** For example, if two phones are connected, typing on the laptop sends the same keystrokes to both. The manager shows the live connected set and lets you save a local alias for each device; aliases are restored when that Bluetooth device reconnects.
+
+This is simultaneous multi-client HID, not independent per-phone routing. There is no per-device input selector yet. The maximum number of stable simultaneous connections depends on the Windows Bluetooth stack, adapter, driver, and receiving devices, so test with the actual hardware you intend to use.
 
 ### Option 1 — Install AirKeys (recommended)
 
