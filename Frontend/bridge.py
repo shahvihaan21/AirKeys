@@ -98,14 +98,15 @@ class AirKeysAPI:
         state = cli.get_runtime_state() if pid else None
         if state and state.get("pid") not in (None, pid):
             state = None
+        devices = self.get_devices()["devices"]
         connected = bool(state and state.get("connected"))
         return {
             "running": bool(pid),
             "connected": connected,
             "pid": pid,
             "subscriber": (state or {}).get("subscriber_id"),
-            "devices": self.get_devices()["devices"],
-            "device_count": len(self.get_devices()["devices"]),
+            "devices": devices,
+            "device_count": len(devices),
             "forwarding": (state or {}).get("forwarding_enabled", True),
             "phone_only_enabled": (state or {}).get("phone_only_enabled", False),
             "phone_only_supported": (state or {}).get("phone_only_supported", False),
