@@ -217,7 +217,7 @@
       if (state.platform && state.profiles[state.platform]) chooseReceiver(state.platform);
       else showPicker();
       await refreshStatus();
-      setInterval(() => { if (state.page === "overview" && !state.busy) refreshStatus(); }, 1800);
+      setInterval(() => { if ((state.page === "overview" || state.page === "devices") && !state.busy) refreshStatus(); }, 1800);
     } catch (error) { toast(error.message, true); }
   }
 
