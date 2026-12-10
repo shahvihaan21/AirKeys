@@ -257,24 +257,29 @@ class BleHidService:
 
                 # Check results from WinRT if present
                 if results is not None and hasattr(results, "__iter__"):
-                    success = False
-                    for res in results:
+                    outcomes = list(results)
+                    successful = 0
+                    for res in outcomes:
                         status = getattr(res, "status", None)
                         status_val = getattr(status, "value", status)
                         if status_val == 0:
-                            success = True
+                            successful += 1
                         elif status_val == 3:  # ACCESS_DENIED
                             log.error("Bluetooth notification ACCESS_DENIED: host is not paired or authenticated.")
                         elif status_val == 1:  # UNREACHABLE
                             log.warning("Bluetooth notification UNREACHABLE: host disconnected.")
                         elif status_val == 2:  # PROTOCOL_ERROR
                             log.error("Bluetooth notification PROTOCOL_ERROR.")
-                    if not success and (
-                        (hasattr(results, "__len__") and len(results) > 0)
-                        or (hasattr(results, "size") and results.size > 0)
-                    ):
+                    if outcomes and successful == 0:
                         self._failed_reports += 1
                         return False
+                    if outcomes and successful < len(outcomes):
+                        self._failed_reports += 1
+                        log.warning(
+                            "HID report reached %d of %d subscribed devices.",
+                            successful,
+                            len(outcomes),
+                        )
 
                 self._sent_reports += 1
                 return True
