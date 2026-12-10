@@ -28,6 +28,9 @@ from app.platforms import android, ios
 PROFILES = {"Android": android, "iPhone": ios}
 _DEVICE_STORE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AirKeys" / "devices.json"
 _DEVICE_STORE_LOCK = threading.RLock()
+_LEGACY_DEVICE_ALIASES = {
+    "bluetoothle#bluetoothle28:0c:50:dd:43:38-73:2a:8c:f9:49:c1": "VPhone",
+}
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 
@@ -45,9 +48,11 @@ class AirKeysAPI:
         with _DEVICE_STORE_LOCK:
             try:
                 data = json.loads(_DEVICE_STORE.read_text(encoding="utf-8"))
-                return data if isinstance(data, dict) else {}
+                if not isinstance(data, dict):
+                    data = {}
             except (OSError, ValueError):
-                return {}
+                data = {}
+            return {**_LEGACY_DEVICE_ALIASES, **data}
 
     def _save_device_aliases(self, aliases):
         with _DEVICE_STORE_LOCK:
