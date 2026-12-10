@@ -161,6 +161,7 @@ def _write_state(status: str = "advertising", connected: bool = False, subscribe
         "status": status,
         "connected": connected,
         "subscriber_id": subscriber_id or (getattr(_ble_service, "current_subscriber_id", None) if _ble_service else None),
+        "devices": getattr(_ble_service, "connected_devices", []) if _ble_service else [],
         "forwarding_enabled": _is_forwarding_enabled,
         "phone_only_enabled": _is_phone_only_enabled,
         "phone_only_supported": _keyboard_blocker is not None,

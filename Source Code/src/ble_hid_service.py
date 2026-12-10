@@ -72,6 +72,7 @@ class BleHidService:
         self._is_advertising = False
         self._has_subscribers = False
         self._current_subscriber_id: Optional[str] = None
+        self._connected_devices: list[dict] = []
         self._sent_reports: int = 0
         self._failed_reports: int = 0
         self._send_lock: Optional[asyncio.Lock] = None
@@ -93,8 +94,56 @@ class BleHidService:
 
     @property
     def current_subscriber_id(self) -> Optional[str]:
-        """Device ID of the currently subscribed Bluetooth host."""
+        """First connected host ID, retained for backwards compatibility."""
         return self._current_subscriber_id
+
+    @property
+    def connected_devices(self) -> list[dict]:
+        """Snapshot of every active host subscribed to the shared HID report characteristic."""
+        return [dict(device) for device in self._connected_devices]
+
+    def _snapshot_subscribers(self, characteristic=None) -> list[dict]:
+        """Read all active GATT subscribers; HID notifications are broadcast to this set."""
+        if characteristic is None:
+            characteristic = self._input_report_char
+        if characteristic is None:
+            return []
+        try:
+            clients = characteristic.subscribed_clients
+            count = getattr(clients, "size", None)
+            if count is None:
+                count = len(clients)
+        except Exception as exc:
+            log.debug("Could not read BLE subscriber collection: %s", exc)
+            return []
+
+        devices = []
+        seen = set()
+        for index in range(count):
+            try:
+                client = clients.get_at(index) if hasattr(clients, "get_at") else clients[index]
+                session = getattr(client, "session", None)
+                if session is not None:
+                    status = getattr(session, "session_status", None)
+                    status_value = getattr(status, "value", status if isinstance(status, int) else None)
+                    if status_value == 0:
+                        continue
+                    device_info = getattr(session, "device_id", None)
+                else:
+                    device_info = getattr(client, "device_id", None)
+                raw_id = getattr(device_info, "id", device_info)
+                if raw_id is None:
+                    continue
+                device_id = str(raw_id)
+                if device_id in seen:
+                    continue
+                seen.add(device_id)
+                name = getattr(device_info, "name", None) or getattr(client, "name", None)
+                devices.append({"id": device_id, "name": str(name) if name else "", "connected": True})
+            except Exception as exc:
+                log.debug("Could not inspect BLE subscriber %d: %s", index, exc)
+                continue
+        return devices
 
     # ---- Public API ----
 
@@ -140,6 +189,7 @@ class BleHidService:
         self._is_advertising = False
         self._has_subscribers = False
         self._current_subscriber_id = None
+        self._connected_devices = []
         self._hid_provider = None
         self._battery_provider = None
         self._input_report_char = None
@@ -213,24 +263,29 @@ class BleHidService:
 
                 # Check results from WinRT if present
                 if results is not None and hasattr(results, "__iter__"):
-                    success = False
-                    for res in results:
+                    outcomes = list(results)
+                    successful = 0
+                    for res in outcomes:
                         status = getattr(res, "status", None)
                         status_val = getattr(status, "value", status)
                         if status_val == 0:
-                            success = True
+                            successful += 1
                         elif status_val == 3:  # ACCESS_DENIED
                             log.error("Bluetooth notification ACCESS_DENIED: host is not paired or authenticated.")
                         elif status_val == 1:  # UNREACHABLE
                             log.warning("Bluetooth notification UNREACHABLE: host disconnected.")
                         elif status_val == 2:  # PROTOCOL_ERROR
                             log.error("Bluetooth notification PROTOCOL_ERROR.")
-                    if not success and (
-                        (hasattr(results, "__len__") and len(results) > 0)
-                        or (hasattr(results, "size") and results.size > 0)
-                    ):
+                    if outcomes and successful == 0:
                         self._failed_reports += 1
                         return False
+                    if outcomes and successful < len(outcomes):
+                        self._failed_reports += 1
+                        log.warning(
+                            "HID report reached %d of %d subscribed devices.",
+                            successful,
+                            len(outcomes),
+                        )
 
                 self._sent_reports += 1
                 return True
@@ -372,28 +427,26 @@ class BleHidService:
 
         # Subscribe to subscriber changes
         def _on_subscribers_changed(sender, args):
-            has = self.has_subscribers
-            subscriber_id = None
-            if has:
-                try:
-                    subs = sender.subscribed_clients if sender else None
-                    if subs and getattr(subs, "size", 0) > 0:
-                        client = (
-                            subs.get_at(0)
-                            if hasattr(subs, "get_at")
-                            else (subs[0] if hasattr(subs, "__getitem__") else None)
-                        )
-                        session = getattr(client, "session", None)
-                        if session and hasattr(session, "device_id"):
-                            dev = session.device_id
-                            subscriber_id = str(getattr(dev, "id", dev))
-                except Exception:
-                    pass
-            if has != self._has_subscribers or subscriber_id != self._current_subscriber_id:
-                self._has_subscribers = has
-                self._current_subscriber_id = subscriber_id
-                status_str = f"connected ({subscriber_id})" if (has and subscriber_id) else ("connected" if has else "disconnected")
-                log.info(f"Subscriber status changed: {status_str}")
+            devices = self._snapshot_subscribers(sender)
+            has = bool(devices)
+            # Keep the legacy primary ID while exposing the complete subscriber set.
+            subscriber_id = devices[0]["id"] if devices else None
+            previous_ids = {item["id"] for item in self._connected_devices}
+            current_ids = {item["id"] for item in devices}
+            changed = (
+                has != self._has_subscribers
+                or subscriber_id != self._current_subscriber_id
+                or current_ids != previous_ids
+            )
+            self._has_subscribers = has
+            self._current_subscriber_id = subscriber_id
+            self._connected_devices = devices
+            if changed:
+                log.info(
+                    "BLE HID subscribers changed: %d active device(s): %s",
+                    len(devices),
+                    ", ".join(item["id"] for item in devices) or "none",
+                )
                 if self._on_subscriber_change:
                     try:
                         self._on_subscriber_change(has, subscriber_id)

@@ -13,7 +13,7 @@
       <aside class="sidebar">
         <a class="brand" href="#"><span class="brand-mark">A</span><span><strong>AirKeys</strong><small>CONTROL CENTER</small></span></a>
         <div class="side-label"> VIHAAN'S WORKSPACE</div>
-        <nav class="navigation"><button class="nav-item active" data-page="overview"><span>📋</span> Overview</button><button class="nav-item" data-page="features"><span>🚀</span> Features</button><button class="nav-item" data-page="activity"><span>👨🏻‍💻</span> Activity</button></nav>
+        <nav class="navigation"><button class="nav-item active" data-page="overview"><span>📋</span> Overview</button><button class="nav-item" data-page="devices"><span>▣</span> Devices</button><button class="nav-item" data-page="features"><span>🚀</span> Features</button><button class="nav-item" data-page="activity"><span>👨🏻‍💻</span> Activity</button></nav>
         <div class="side-divider"></div>
         <label class="side-label" for="receiver">Choose Your Device</label>
         <select id="receiver" class="receiver-select" disabled>
@@ -163,6 +163,22 @@
             </article>
           </div>
           <div class="info-strip"><b>i</b><span>Pair your phone with <strong>AirKeys</strong> in Bluetooth settings after starting the service. unpair and Repair the device if needed.</span></div>
+        </section>
+        <section id="devices-page" class="page hidden">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">BLUETOOTH HID CLIENTS</div>
+              <h3>Connected devices</h3>
+            </div><span id="device-count">0 connected</span>
+          </div>
+          <div class="device-manager-note panel">
+            <strong>Simultaneous connections</strong>
+            <p>AirKeys keeps one BLE HID service running and accepts multiple subscribed phones at the same time. Every connected phone receives the same keyboard input concurrently. Adding another phone does not replace the existing connection.</p>
+          </div>
+          <div id="device-grid" class="device-grid">
+            <div class="device-empty panel"><strong>No phones connected yet</strong><p>Start AirKeys, then pair each phone with this laptop from that phone's Bluetooth settings. Keep AirKeys running while pairing additional phones.</p></div>
+          </div>
+          <div class="info-strip"><b>i</b><span>Connected phones are detected from Windows BLE GATT subscriptions. Device aliases are saved on this PC and restored when the same phone reconnects. The number of simultaneous links is limited by the Bluetooth adapter and Windows.</span></div>
         </section>
         <section id="features-page" class="page hidden">
           <div class="section-heading">
