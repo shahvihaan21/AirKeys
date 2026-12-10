@@ -244,6 +244,48 @@ class TestBleHidService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(desc.params.read_protection_level, _Protection.ENCRYPTION_AND_AUTHENTICATION_REQUIRED)
         self.assertEqual(desc.params.write_protection_level, _Protection.ENCRYPTION_AND_AUTHENTICATION_REQUIRED)
 
+    async def test_multiple_subscribers_are_tracked_and_receive_shared_reports(self):
+        service = self.module.BleHidService()
+        await service._create_hid_service()
+        characteristic = service._input_report_char
+
+        def client(device_id):
+            session = types.SimpleNamespace(
+                session_status=types.SimpleNamespace(value=1),
+                device_id=types.SimpleNamespace(id=device_id),
+            )
+            return types.SimpleNamespace(session=session)
+
+        class ClientCollection:
+            def __init__(self, clients):
+                self.clients = clients
+                self.size = len(clients)
+
+            def get_at(self, index):
+                return self.clients[index]
+
+        characteristic.subscribed_clients = ClientCollection([
+            client("phone-alpha"),
+            client("phone-beta"),
+        ])
+        characteristic.handler(characteristic, None)
+
+        self.assertTrue(service.has_subscribers)
+        self.assertEqual(
+            {device["id"] for device in service.connected_devices},
+            {"phone-alpha", "phone-beta"},
+        )
+
+        # A single GATT notification is issued against the characteristic;
+        # Windows fans it out to every subscribed client on that characteristic.
+        self.assertTrue(await service.send_report(b"\\x00" * 8))
+        self.assertEqual(len(characteristic.notifications), 1)
+        self.assertEqual(characteristic.subscribed_clients.size, 2)
+
+        characteristic.subscribed_clients = ClientCollection([client("phone-beta")])
+        characteristic.handler(characteristic, None)
+        self.assertEqual([item["id"] for item in service.connected_devices], ["phone-beta"])
+
     async def test_startup_failure_cleans_up_providers(self):
         service = self.module.BleHidService()
         adapter_mock = types.SimpleNamespace(
