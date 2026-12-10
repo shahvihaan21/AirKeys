@@ -278,7 +278,7 @@ class TestBleHidService(unittest.IsolatedAsyncioTestCase):
 
         # A single GATT notification is issued against the characteristic;
         # Windows fans it out to every subscribed client on that characteristic.
-        self.assertTrue(await service.send_report(b"\\x00" * 8))
+        self.assertTrue(await service.send_report(b"\x00" * 8))
         self.assertEqual(len(characteristic.notifications), 1)
         self.assertEqual(characteristic.subscribed_clients.size, 2)
 
