@@ -1,29 +1,21 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false };
-  const pages = ["overview", "features", "activity"];
+  const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false, devices: [] };
+  const pages = ["overview", "devices", "features", "activity"];
   const symbols = { onscreen: "⌨", clipboard: "▤", voice: "◉", emoji: "☺" };
-  // The Windows BLE endpoint remains the connection key; VPhone is its frontend-only display alias.
-  const deviceAliases = new Map([
-    ["bluetoothle#bluetoothle28:0c:50:dd:43:38-73:2a:8c:f9:49:c1", "VPhone"]
-  ]);
-  function resolveDeviceAlias(subscriber) {
-    const key = String(subscriber || "").trim().toLowerCase();
-    return deviceAliases.get(key) || (key ? "Connected phone" : ""); 
-  }
-
   function toast(message, error = false) {
     const el = $("#toast"); el.textContent = message; el.className = "toast show" + (error ? " error" : "");
     clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.className = "toast", 3600);
   }
-  const postMethods = new Set(["start_service", "stop_service", "send_clipboard", "enable_phone_only_mode", "disable_phone_only_mode"]);
-  async function api(name) {
+  const postMethods = new Set(["start_service", "stop_service", "send_clipboard", "enable_phone_only_mode", "disable_phone_only_mode", "rename_device"]);
+  async function api(name, payload = null) {
     if (window.pywebview && window.pywebview.api) {
-      return await window.pywebview.api[name]();
+      return await window.pywebview.api[name](...(payload ? [payload] : []));
     }
     const response = await fetch("/api/" + name, {
       method: postMethods.has(name) ? "POST" : "GET",
-      headers: { "Accept": "application/json" }
+      headers: { "Accept": "application/json", ...(payload ? { "Content-Type": "application/json" } : {}) },
+      body: payload ? JSON.stringify(payload) : undefined
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Server request failed (" + response.status + ")");
@@ -36,10 +28,10 @@
     state.page = page;
     pages.forEach(name => $("#" + name + "-page").classList.toggle("hidden", name !== page));
     document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
-    const labels = { overview: ["Overview", "Your laptop keyboard, connected to another device."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
+    const labels = { overview: ["Overview", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
     $("#page-title").textContent = labels[page][0]; $("#page-subtitle").textContent = labels[page][1];
     if (page === "activity") loadLogs();
-    if (page === "overview") refreshStatus();
+    if (page === "overview" || page === "devices") refreshStatus();
   }
   function chooseReceiver(platform) {
     state.platform = platform; localStorage.setItem("airkeys.receiver", platform);
@@ -82,9 +74,40 @@
     if (phoneOnlyButton && busy) phoneOnlyButton.disabled = true;
     $("#operation-state").textContent = label;
   }
+  function renderDevices(devices) {
+    state.devices = Array.isArray(devices) ? devices : [];
+    const count = state.devices.length;
+    const countLabel = $("#device-count");
+    if (countLabel) countLabel.textContent = count + (count === 1 ? " connected" : " connected");
+    const grid = $("#device-grid");
+    if (!grid) return;
+    if (!count) {
+      grid.innerHTML = '<div class="device-empty panel"><strong>No phones connected yet</strong><p>Start AirKeys, then pair each phone with this laptop from that phone\'s Bluetooth settings. Keep AirKeys running while pairing additional phones.</p></div>';
+      return;
+    }
+    grid.innerHTML = state.devices.map(device => {
+      const id = String(device.id || "");
+      const alias = String(device.alias || device.name || "Connected device");
+      const tail = id.length > 42 ? "…" + id.slice(-38) : id;
+      return '<article class="device-card panel"><div class="device-card-top"><span class="device-icon">⌁</span><span class="device-connected"><i></i> CONNECTED</span></div><div class="eyebrow">BLUETOOTH LE · HID</div><h4>' + escapeHtml(alias) + '</h4><p>' + escapeHtml(device.name || "Paired Bluetooth host") + '</p><code title="' + escapeHtml(id) + '">' + escapeHtml(tail) + '</code><button class="button secondary" data-rename-device="' + escapeHtml(id) + '">Rename device</button></article>';
+    }).join("");
+    grid.querySelectorAll("[data-rename-device]").forEach(button => button.addEventListener("click", async () => {
+      const device = state.devices.find(item => item.id === button.dataset.renameDevice);
+      if (!device) return;
+      const alias = window.prompt("Choose a name for this device (1–32 characters):", device.alias || device.name || "Phone");
+      if (alias === null) return;
+      try {
+        const result = await api("rename_device", { device_id: device.id, alias });
+        toast(result.message || (result.ok ? "Device renamed." : "Could not rename device."), !result.ok);
+        if (result.ok) await refreshStatus();
+      } catch (error) { toast(error.message, true); }
+    }));
+  }
+
   async function refreshStatus() {
     try {
       const status = await api("get_status");
+      renderDevices(status.devices || []);
       const visualState = status.connected ? "connected" : status.running ? "running" : "offline";
       const heroCard = $("#hero-card");
       if (heroCard) heroCard.dataset.state = visualState;
