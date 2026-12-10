@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import mimetypes
+import os
 import sys
 import threading
 import webbrowser
@@ -25,6 +26,8 @@ import cli
 from app.platforms import android, ios
 
 PROFILES = {"Android": android, "iPhone": ios}
+_DEVICE_STORE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AirKeys" / "devices.json"
+_DEVICE_STORE_LOCK = threading.RLock()
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 
@@ -38,6 +41,58 @@ class AirKeysAPI:
     def get_profiles(self):
         return {name: [dict(item) for item in profile.FEATURES] for name, profile in PROFILES.items()}
 
+    def _load_device_aliases(self):
+        with _DEVICE_STORE_LOCK:
+            try:
+                data = json.loads(_DEVICE_STORE.read_text(encoding="utf-8"))
+                return data if isinstance(data, dict) else {}
+            except (OSError, ValueError):
+                return {}
+
+    def _save_device_aliases(self, aliases):
+        with _DEVICE_STORE_LOCK:
+            _DEVICE_STORE.parent.mkdir(parents=True, exist_ok=True)
+            temporary = _DEVICE_STORE.with_suffix(".tmp")
+            temporary.write_text(json.dumps(aliases, indent=2), encoding="utf-8")
+            temporary.replace(_DEVICE_STORE)
+
+    def get_devices(self):
+        pid = cli.get_current_pid()
+        state = cli.get_runtime_state() if pid else None
+        if state and state.get("pid") not in (None, pid):
+            state = None
+        aliases = self._load_device_aliases()
+        devices = []
+        for device in (state or {}).get("devices", []):
+            device_id = str(device.get("id") or "")
+            if not device_id:
+                continue
+            devices.append({
+                "id": device_id,
+                "name": str(device.get("name") or ""),
+                "alias": str(aliases.get(device_id) or device.get("name") or "Connected device"),
+                "connected": True,
+            })
+        return {"devices": devices, "connected_count": len(devices)}
+
+    def rename_device(self, device_id, alias):
+        device_id = str(device_id or "").strip()
+        alias = str(alias or "").strip()
+        if not device_id or len(device_id) > 512:
+            return {"ok": False, "message": "Invalid Bluetooth device identifier."}
+        if not alias or len(alias) > 32:
+            return {"ok": False, "message": "Device alias must contain 1–32 characters."}
+        active_ids = {item["id"] for item in self.get_devices()["devices"]}
+        if device_id not in active_ids:
+            return {"ok": False, "message": "That device is no longer connected. Refresh the device list."}
+        aliases = self._load_device_aliases()
+        aliases[device_id] = alias
+        try:
+            self._save_device_aliases(aliases)
+        except OSError as exc:
+            return {"ok": False, "message": f"Could not save device alias: {exc}"}
+        return {"ok": True, "message": f"Device renamed to {alias}."}
+
     def get_status(self):
         pid = cli.get_current_pid()
         state = cli.get_runtime_state() if pid else None
@@ -49,6 +104,8 @@ class AirKeysAPI:
             "connected": connected,
             "pid": pid,
             "subscriber": (state or {}).get("subscriber_id"),
+            "devices": self.get_devices()["devices"],
+            "device_count": len(self.get_devices()["devices"]),
             "forwarding": (state or {}).get("forwarding_enabled", True),
             "phone_only_enabled": (state or {}).get("phone_only_enabled", False),
             "phone_only_supported": (state or {}).get("phone_only_supported", False),
@@ -118,6 +175,7 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
     get_routes = {
         "/api/get_profiles": api.get_profiles,
         "/api/get_status": api.get_status,
+        "/api/get_devices": api.get_devices,
         "/api/get_logs": api.get_logs,
         "/api/check_environment": api.check_environment,
     }
@@ -174,7 +232,17 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
             self.wfile.write(data)
 
         def do_POST(self):
-            if urlparse(self.path).path.startswith("/api/"):
+            path = urlparse(self.path).path
+            if path == "/api/rename_device":
+                try:
+                    length = min(int(self.headers.get("Content-Length", "0")), 8192)
+                    payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                    result = api.rename_device(payload.get("device_id"), payload.get("alias"))
+                    self._send_json(result, HTTPStatus.OK if result.get("ok") else HTTPStatus.BAD_REQUEST)
+                except (ValueError, UnicodeDecodeError) as exc:
+                    self._send_json({"ok": False, "message": f"Invalid request: {exc}"}, HTTPStatus.BAD_REQUEST)
+                return
+            if path.startswith("/api/"):
                 self._handle_api(post_routes)
                 return
             self.send_error(HTTPStatus.METHOD_NOT_ALLOWED, "Method not allowed")
