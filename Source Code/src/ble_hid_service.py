@@ -104,7 +104,8 @@ class BleHidService:
 
     def _snapshot_subscribers(self, characteristic=None) -> list[dict]:
         """Read all active GATT subscribers; HID notifications are broadcast to this set."""
-        characteristic = characteristic or self._input_report_char
+        if characteristic is None:
+            characteristic = self._input_report_char
         if characteristic is None:
             return []
         try:
@@ -112,9 +113,14 @@ class BleHidService:
             count = getattr(clients, "size", None)
             if count is None:
                 count = len(clients)
-            devices = []
-            seen = set()
-            for index in range(count):
+        except Exception as exc:
+            log.debug("Could not read BLE subscriber collection: %s", exc)
+            return []
+
+        devices = []
+        seen = set()
+        for index in range(count):
+            try:
                 client = clients.get_at(index) if hasattr(clients, "get_at") else clients[index]
                 session = getattr(client, "session", None)
                 if session is not None:
@@ -134,10 +140,10 @@ class BleHidService:
                 seen.add(device_id)
                 name = getattr(device_info, "name", None) or getattr(client, "name", None)
                 devices.append({"id": device_id, "name": str(name) if name else "", "connected": True})
-            return devices
-        except Exception as exc:
-            log.debug("Could not enumerate BLE subscribers: %s", exc)
-            return []
+            except Exception as exc:
+                log.debug("Could not inspect BLE subscriber %d: %s", index, exc)
+                continue
+        return devices
 
     # ---- Public API ----
 
