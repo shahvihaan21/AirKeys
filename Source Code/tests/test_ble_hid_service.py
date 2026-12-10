@@ -282,6 +282,13 @@ class TestBleHidService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(characteristic.notifications), 1)
         self.assertEqual(characteristic.subscribed_clients.size, 2)
 
+        characteristic.mock_results = [
+            types.SimpleNamespace(status=types.SimpleNamespace(value=0)),
+            types.SimpleNamespace(status=types.SimpleNamespace(value=1)),
+        ]
+        self.assertTrue(await service.send_report(b"\x00" * 8))
+        self.assertEqual(service.failed_reports, 1)  # Partial delivery is surfaced, not treated as total failure.
+
         characteristic.subscribed_clients = ClientCollection([client("phone-beta")])
         characteristic.handler(characteristic, None)
         self.assertEqual([item["id"] for item in service.connected_devices], ["phone-beta"])
