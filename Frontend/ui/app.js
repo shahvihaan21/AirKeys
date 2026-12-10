@@ -108,6 +108,7 @@
     try {
       const status = await api("get_status");
       renderDevices(status.devices || []);
+      const connectedDevices = Array.isArray(status.devices) ? status.devices : [];
       const visualState = status.connected ? "connected" : status.running ? "running" : "offline";
       const heroCard = $("#hero-card");
       if (heroCard) heroCard.dataset.state = visualState;
@@ -125,7 +126,6 @@
       $("#stop-button").disabled = state.busy || !status.running;
       $("#metric-receiver").textContent = state.platform || "Not selected";
       $("#metric-connection").textContent = status.connected ? "Connected" : status.running ? "Advertising" : "Not running";
-      const connectedDevices = Array.isArray(status.devices) ? status.devices : [];
       const deviceAlias = connectedDevices.length === 1 ? connectedDevices[0].alias : connectedDevices.length > 1 ? connectedDevices.length + " devices" : "";
       $("#metric-device-alias").textContent = deviceAlias;
       $(".bluetooth-card").dataset.connected = String(!!status.connected);
