@@ -28,7 +28,7 @@
     state.page = page;
     pages.forEach(name => $("#" + name + "-page").classList.toggle("hidden", name !== page));
     document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
-    const labels = { overview: ["Overview", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
+    const labels = { overview: ["Welcome back, Vihaan 👋", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
     $("#page-title").textContent = labels[page][0]; $("#page-subtitle").textContent = labels[page][1];
     if (page === "activity") loadLogs();
     if (page === "overview" || page === "devices") refreshStatus();
