@@ -6,7 +6,7 @@
 
 **Turn your Windows laptop into a wireless Bluetooth Low Energy keyboard for your phone or tablet.**
 
-AirKeys forwards supported laptop keystrokes to compatible devices over Bluetooth LE HID.
+AirKeys forwards supported laptop keystrokes to compatible devices over Bluetooth Low Energy (BLE) HID.
 
 [![Latest Release](https://img.shields.io/github/v/release/shahvihaan21/AirKeys?display_name=tag&style=flat-square)](https://github.com/shahvihaan21/AirKeys/releases/latest)
 [![Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)](#requirements)
@@ -18,9 +18,9 @@ AirKeys forwards supported laptop keystrokes to compatible devices over Bluetoot
 </div>
 
 <p align="center">
-  <img src="docs/assets/control-center-overview.webp" alt="AirKeys Control Center dashboard showing the service controls, phone-only mode, receiver profile and live connection diagnostics" width="100%">
+  <img src="docs/assets/control-center-overview.webp" alt="AirKeys Control Center overview" width="100%">
   <br>
-  <em>AirKeys Control Center — overview dashboard</em>
+  <em>AirKeys Control Center</em>
 </p>
 
 ---
@@ -32,7 +32,7 @@ AirKeys forwards supported laptop keystrokes to compatible devices over Bluetoot
 | Wireless keyboard | Type on a paired Android phone, iPhone or compatible tablet. |
 | Keyboard shortcuts | Forward supported combinations such as `Ctrl+C`, `Ctrl+V` and `Alt+Tab`. |
 | Send text | Send custom text or plain-text clipboard contents. |
-| Quick mute | Press `F12` to pause or resume keyboard forwarding. |
+| Quick pause | Press `F12` to pause or resume keyboard forwarding. |
 | Control Center | Manage AirKeys from a modern browser-based desktop interface. |
 | Device manager | View connected receivers, assign aliases and broadcast to subscribed devices. |
 | CLI | Start, stop, inspect and diagnose the service from a terminal. |
@@ -63,20 +63,83 @@ Keep the extracted folder intact. The executable depends on runtime files bundle
 
 ## Using the Control Center
 
-- **Android / iPhone profiles:** choose the receiver profile to see the relevant feature guidance. The profile menu does not make all operating-system features remotely controllable.
+- **Receiver profile:** choose Android or iPhone to see the relevant feature guidance. A profile does not make every operating-system feature remotely controllable.
 - **Clipboard:** sends plain-text clipboard contents from Windows to a connected receiver.
-- **Devices:** shows active subscribed devices and lets you assign local aliases.
+- **Devices:** view active subscribed devices and assign local aliases.
 - **Multi-device broadcast:** keyboard reports are sent to all subscribed receivers simultaneously. This is broadcast, not independent per-device routing.
 - **F12:** pauses or resumes forwarding while the service is active.
 
-## Requirements and limitations
+## How it works — architecture
+
+AirKeys is split into a **Control Center**, a **local Python bridge**, and a **BLE/HID engine**. The browser interface manages the app; the backend handles keyboard capture, HID report creation and Bluetooth communication.
+
+```mermaid
+flowchart TB
+    subgraph UI["1 · Control Center"]
+        Browser["Frontend UI<br/>HTML · CSS · JavaScript"]
+    end
+
+    subgraph Local["2 · Local application layer"]
+        Bridge["Frontend/bridge.py<br/>Local HTTP API"]
+        Control["Source Code/cli.py<br/>Service lifecycle"]
+        GUI["Source Code/gui.py<br/>Desktop entry point"]
+    end
+
+    subgraph Engine["3 · Keyboard and BLE engine"]
+        Capture["Keyboard event capture"]
+        HID["hid_report.py<br/>Key mapping · HID reports"]
+        BLE["ble_hid_service.py<br/>BLE HID · GATT"]
+    end
+
+    subgraph Devices["4 · Connected devices"]
+        Phone["Android · iPhone · BLE HID hosts"]
+    end
+
+    Browser <-->|"Local HTTP / JSON"| Bridge
+    GUI --> Bridge
+    Bridge --> Control
+    Control --> Capture
+    Capture --> HID
+    HID --> BLE
+    BLE <-->|"BLE HID reports"| Phone
+```
+
+### The input-to-device flow
+
+1. **Capture:** while AirKeys is active, the Windows input layer listens for supported keyboard events.
+2. **Translate:** the HID report layer maps supported keys and combinations to standard keyboard usages.
+3. **Transmit:** the BLE HID service exposes the keyboard over Bluetooth Low Energy and sends reports to subscribed devices.
+4. **Receive:** the paired phone or tablet interprets those reports as input from a physical keyboard.
+
+### What each layer does
+
+| Layer | Location | Responsibility |
+|---|---|---|
+| Control Center | `Frontend/ui/` | Screens, navigation, settings and user interactions. |
+| Local bridge | `Frontend/bridge.py` | Serves the UI and exposes a local API to the backend. |
+| Application control | `Source Code/cli.py`, `gui.py` | Starts, stops and monitors the service. |
+| Keyboard/HID core | `Source Code/src/` | Captures input, maps keys and builds HID reports. |
+| BLE transport | `Source Code/src/ble_hid_service.py` | Advertises the BLE HID service and notifies connected subscribers. |
+| Platform profiles | `Source Code/app/platforms/` | Supplies Android/iPhone-specific feature guidance to the UI. |
+
+**Important boundaries**
+
+- The Control Center does not implement Bluetooth; it calls the local Python bridge.
+- The bridge is intended to bind to loopback (`127.0.0.1:8765)); it should not be exposed to a network without a security review.
+- AirKeys uses **Bluetooth Low Energy HID (HID-over-GATT)**, not Bluetooth Classic HID.
+- Multi-device mode broadcasts the same keyboard reports to subscribed receivers; it does not provide independent per-device input streams.
+- Android/iPhone profiles describe supported workflows and platform limitations. BLE HID cannot generically open iOS system keyboard, dictation or emoji interfaces.
+
+For the full component breakdown, data flows, runtime boundaries and security notes, read [How AirKeys is structured — Architecture](docs/ARCHITECTURE.md).
+
+## Requirements
 
 - Windows 10 (version 1703 or later) or Windows 11.
 - A Bluetooth adapter and driver that support the **BLE peripheral** role.
 - A receiver that supports BLE HID keyboards.
 - For source runs only: Python 3.10 or later.
 
-Current limitations:
+## Limitations
 
 - Bluetooth Classic HID is not supported.
 - Mouse input, media keys, keyboard LEDs and arbitrary Unicode text are not implemented.
@@ -85,17 +148,17 @@ Current limitations:
 - Multi-device capacity and reliability depend on the Windows Bluetooth stack, adapter, driver and receiving devices.
 - The project is experimental. Automated tests and successful builds do not guarantee compatibility with every hardware combination.
 
-**Security:** AirKeys captures global keyboard events while active. Use it only with devices you trust, and stop it when finished. **Do not send passwords, recovery phrases, payment details or other sensitive information through this experimental project.**
+**Security notice:** AirKeys captures global keyboard events while active. Use it only with devices you trust, and stop it when finished. **Do not send passwords, recovery phrases, payment details or other sensitive information through this experimental project.**
 
 ## Run from source
 
-For contributors who want to launch the source version, use the repository-root **[Start AirKeys Control Center.bat](Start%20AirKeys%20Control%20Center.bat)**. It creates a local virtual environment on first run and starts the local Control Center. Python 3.10+ is required.
+To launch the source version, run the repository-root **[Start AirKeys Control Center.bat](Start%20AirKeys%20Control%20Center.bat)**. It creates a local virtual environment on first run and starts the local Control Center. Python 3.10+ is required.
 
 For manual setup, packaging and development workflow, see the [developer documentation](docs/README.md) and [build guide](Source%20Code/BUILDING.md).
 
 ## Project layout
 
-The existing application layout is intentionally retained. The documentation is separated into `docs/`; runtime components remain in their current locations.
+The existing application layout is intentionally retained. Runtime components remain in their current locations; project documentation is grouped under `docs/`.
 
 ```text
 AirKeys/
@@ -129,7 +192,7 @@ AirKeys/
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Where to start and documentation map |
-| [Architecture](docs/ARCHITECTURE.md) | Components, responsibilities, data flow and boundaries |
+| [Architecture](docs/ARCHITECTURE.md) | Detailed components, responsibilities, data flow and boundaries |
 | [CLI reference](docs/CLI.md) | Available terminal commands and options |
 | [Testing and validation](docs/TESTING.md) | Automated tests and real-device verification |
 | [Contributing](docs/CONTRIBUTING.md) | Development setup and contribution workflow |
