@@ -1770,3 +1770,88 @@ body {
 }
 /* Keep the original keyboard and wireless illustration geometry and styling. */
 .keyboard-stage, .keyboard-stage * { /* intentionally no visual overrides */ }
+
+
+/* Sidebar polish — quieter hierarchy and cleaner receiver control */
+.sidebar {
+  padding: 27px 20px 20px;
+  background:
+    radial-gradient(ellipse 120% 35% at 0% 100%, rgba(42, 83, 190, .16), transparent 72%),
+    linear-gradient(180deg, rgba(10, 23, 51, .98), rgba(7, 16, 38, .98));
+}
+.brand {
+  padding: 0 7px 35px;
+  gap: 13px;
+}
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+.brand strong { font-size: 18px; }
+.brand small { margin-top: 3px; font-size: 9px; letter-spacing: 1.35px; }
+.side-label {
+  display: block;
+  padding: 0 9px 10px;
+  color: #91a6c9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.25px;
+  line-height: 1.3;
+}
+.navigation { gap: 7px; }
+.nav-item {
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.nav-item .nav-icon { width: 23px; height: 23px; flex-basis: 23px; }
+.nav-icon svg { width: 18px; height: 18px; }
+.side-divider {
+  margin: 23px 7px 21px;
+  background: linear-gradient(90deg, transparent, rgba(125, 163, 224, .22), transparent);
+}
+.receiver-select {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid rgba(111, 157, 231, .27);
+  border-radius: 12px;
+  color: #edf3ff;
+  background: linear-gradient(120deg, rgba(23, 45, 86, .92), rgba(15, 32, 68, .94));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 7px 18px rgba(0,0,0,.12);
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.receiver-select:focus-visible {
+  border-color: rgba(78, 196, 255, .72);
+  box-shadow: 0 0 0 3px rgba(37, 158, 255, .15), inset 0 1px rgba(255,255,255,.08);
+}
+.receiver-select:disabled { opacity: 1; color: #dce7fa; cursor: default; }
+.side-note {
+  padding: 0 9px;
+  margin: 9px 0 0;
+  max-width: 225px;
+  color: #899cbd;
+  font-size: 10px;
+  line-height: 1.55;
+  letter-spacing: .05px;
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 7px 2px;
+  border-top: 1px solid rgba(122, 160, 224, .15);
+  color: #a8bad8;
+  font-size: 9px;
+  letter-spacing: .65px;
+}
+.sidebar-footer span { color: #6f83a8; font-size: 8px; letter-spacing: 1px; }
+@media (max-width: 780px) {
+  .sidebar { padding: 15px 18px; }
+  .brand { padding: 0 4px 14px; }
+  .side-label, .side-divider, .receiver-select, .side-note, .sidebar-footer { display: none; }
+}
