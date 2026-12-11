@@ -17,6 +17,12 @@ AirKeys forwards supported laptop keystrokes to compatible devices over Bluetoot
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/control-center-overview.webp" alt="AirKeys Control Center dashboard showing the service controls, phone-only mode, receiver profile and live connection diagnostics" width="100%">
+  <br>
+  <em>AirKeys Control Center — overview dashboard</em>
+</p>
+
 ---
 
 ## What you can do
@@ -97,6 +103,7 @@ AirKeys/
 │   └── workflows/
 │       └── windows-build.yml       # CI, Windows packaging and release workflow
 ├── docs/                           # Project and developer documentation
+│   └── assets/                     # Documentation screenshots
 ├── Frontend/
 │   ├── bridge.py                   # Local HTTP server and UI/API bridge
 │   └── ui/                         # HTML, CSS, JavaScript and visual assets
@@ -107,11 +114,11 @@ AirKeys/
 │   ├── src/                        # BLE HID service and keyboard pipeline
 │   ├── tests/                      # Automated tests
 │   ├── scripts/                    # Windows CLI helper scripts
-│   ├── cli.py                       # Service and command-line control
-│   ├── gui.py                       # Source Control Center entry point
-│   ├── build.ps1                    # Standalone packaging script
+│   ├── cli.py                      # Service and command-line control
+│   ├── gui.py                      # Source Control Center entry point
+│   ├── build.ps1                   # Standalone packaging script
 │   ├── requirements.txt
-│   └── BUILDING.md                  # Build and source-run instructions
+│   └── BUILDING.md                 # Build and source-run instructions
 ├── Standalone Application/         # Packaged launchers / distribution structure
 ├── Start AirKeys Control Center.bat
 └── README.md
