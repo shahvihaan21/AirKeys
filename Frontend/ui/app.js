@@ -1,6 +1,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const state = { platform: localStorage.getItem("airkeys.receiver") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false, devices: [] };
+  const state = { platform: localStorage.getItem("airkeys.receiver") || "", userName: localStorage.getItem("airkeys.userName") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false, devices: [] };
   const pages = ["overview", "devices", "features", "activity"];
   const symbols = { onscreen: "⌨", clipboard: "▤", voice: "◉", emoji: "☺" };
   function toast(message, error = false) {
@@ -24,11 +24,37 @@
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   }
+  function updateGreeting() {
+    const name = state.userName || "there";
+    const workspace = document.querySelector(".side-label");
+    if (workspace && workspace.tagName !== "LABEL") workspace.textContent = name.toUpperCase() + "'S WORKSPACE";
+    if (state.page === "overview") $("#page-title").textContent = "Welcome back, " + name + " 👋";
+  }
+  function ensureUserName() {
+    if (state.userName) { updateGreeting(); return Promise.resolve(); }
+    const overlay = $("#name-onboarding");
+    const form = $("#name-form");
+    const input = $("#user-name");
+    overlay.classList.remove("hidden");
+    requestAnimationFrame(() => input.focus());
+    return new Promise(resolve => {
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = input.value.trim().replace(/\s+/g, " ").slice(0, 32);
+        if (!name) { input.focus(); return; }
+        state.userName = name;
+        localStorage.setItem("airkeys.userName", name);
+        overlay.classList.add("hidden");
+        updateGreeting();
+        resolve();
+      }, { once: true });
+    });
+  }
   function setPage(page) {
     state.page = page;
     pages.forEach(name => $("#" + name + "-page").classList.toggle("hidden", name !== page));
     document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
-    const labels = { overview: ["Welcome back, Vihaan 👋", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
+    const labels = { overview: ["Welcome back, " + (state.userName || "there") + " 👋", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
     $("#page-title").textContent = labels[page][0]; $("#page-subtitle").textContent = labels[page][1];
     if (page === "activity") loadLogs();
     if (page === "overview" || page === "devices") refreshStatus();
@@ -212,6 +238,7 @@
     if (initialized) return;
     initialized = true;
     try {
+      await ensureUserName();
       state.profiles = await api("get_profiles");
       $("#receiver").disabled = false;
       if (state.platform && state.profiles[state.platform]) chooseReceiver(state.platform);
