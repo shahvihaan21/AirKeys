@@ -1287,3 +1287,146 @@ button:focus-visible, select:focus-visible, a:focus-visible {
     transform: none;
   }
 }
+
+
+/* =========================================================
+   AIRKEYS — NEON GLASS REFINEMENT
+   Keeps the existing keyboard / Wi-Fi / Bluetooth artwork
+   untouched. This layer refines the surrounding interface.
+   ========================================================= */
+:root {
+  --blue: #54c8ff;
+  --green: #45e7b1;
+  --glass-edge: rgba(112, 183, 255, .25);
+  --glass-shadow: 0 24px 72px rgba(0, 5, 20, .38);
+}
+body {
+  background:
+    radial-gradient(ellipse at 76% 4%, rgba(38, 91, 226, .25), transparent 36%),
+    radial-gradient(ellipse at 4% 72%, rgba(0, 194, 255, .12), transparent 34%),
+    radial-gradient(ellipse at 95% 88%, rgba(125, 49, 255, .16), transparent 36%),
+    linear-gradient(135deg, #050a16 0%, #09152b 52%, #070b19 100%);
+}
+.sidebar {
+  background: linear-gradient(180deg, rgba(11, 23, 47, .91), rgba(7, 15, 32, .84));
+  border-right-color: rgba(95, 170, 255, .2);
+  box-shadow: 14px 0 50px rgba(0, 0, 0, .22), inset -1px 0 rgba(255,255,255,.025);
+}
+.brand-mark {
+  background: linear-gradient(145deg, #45d9ff 0%, #397cf4 48%, #704bff 100%);
+  box-shadow: 0 0 28px rgba(52, 150, 255, .3), inset 0 1px 0 rgba(255,255,255,.48);
+}
+.nav-item.active {
+  border-color: rgba(87, 201, 255, .42);
+  background: linear-gradient(105deg, rgba(22, 159, 255, .25), rgba(91, 81, 224, .19));
+  box-shadow: inset 3px 0 #48d8ff, 0 0 24px rgba(27, 146, 255, .13), inset 0 1px rgba(255,255,255,.07);
+}
+.nav-item.active span { color: #70e5ff; }
+.nav-item:hover {
+  border-color: rgba(91, 194, 255, .25);
+  background: rgba(47, 117, 194, .15);
+}
+.receiver-select {
+  border-color: rgba(80, 178, 255, .27);
+  background: linear-gradient(120deg, rgba(18, 43, 78, .9), rgba(17, 29, 58, .88));
+}
+.main-content {
+  width: 100%;
+  max-width: none;
+  padding: 42px clamp(24px, 4vw, 68px) 54px;
+}
+.topbar { margin-bottom: 32px; }
+.topbar h1 {
+  font-size: clamp(30px, 2.6vw, 39px);
+  font-weight: 720;
+  letter-spacing: -1.7px;
+  text-shadow: 0 5px 28px rgba(100, 155, 255, .12);
+}
+.eyebrow { color: #8fb9e8; }
+.system-pill {
+  border-color: rgba(78, 187, 255, .25);
+  background: rgba(13, 34, 62, .68);
+  box-shadow: inset 0 1px rgba(255,255,255,.06);
+}
+.icon-button {
+  border-color: rgba(83, 182, 255, .28);
+  background: linear-gradient(145deg, rgba(29, 58, 96, .82), rgba(15, 30, 56, .88));
+}
+.panel {
+  border-color: rgba(116, 184, 255, .25);
+  background: linear-gradient(145deg, rgba(22, 48, 83, .79), rgba(9, 21, 43, .88));
+  box-shadow: 0 22px 65px rgba(0, 4, 18, .32), inset 0 1px 0 rgba(255,255,255,.075);
+}
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(69, 181, 255, .4);
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(0, 192, 255, .13), transparent 38%),
+    radial-gradient(ellipse at 95% 100%, rgba(119, 65, 255, .2), transparent 42%),
+    linear-gradient(115deg, rgba(15, 38, 72, .96), rgba(12, 24, 51, .91) 58%, rgba(28, 25, 69, .9));
+  box-shadow: 0 25px 75px rgba(0, 5, 22, .4), 0 0 34px rgba(27, 136, 255, .08), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.hero-card[data-state="connected"] {
+  border-color: rgba(61, 226, 179, .4);
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(0, 218, 186, .12), transparent 38%),
+    radial-gradient(ellipse at 95% 100%, rgba(70, 100, 255, .18), transparent 42%),
+    linear-gradient(115deg, rgba(13, 48, 62, .96), rgba(12, 26, 51, .92));
+}
+.hero-top h2 { font-size: clamp(25px, 2.1vw, 32px); }
+.button.primary {
+  background: linear-gradient(110deg, #10c9f5 0%, #287cff 55%, #6558f5 100%);
+  border-color: rgba(145, 225, 255, .5);
+  box-shadow: 0 9px 28px rgba(22, 137, 255, .3), inset 0 1px 0 rgba(255,255,255,.32);
+}
+.button.primary:hover:not(:disabled) {
+  box-shadow: 0 13px 34px rgba(22, 157, 255, .42), 0 0 20px rgba(36, 183, 255, .15);
+}
+.button.secondary {
+  border-color: rgba(88, 176, 255, .27);
+  background: linear-gradient(145deg, rgba(29, 63, 104, .75), rgba(23, 36, 76, .82));
+}
+.phone-only-card {
+  border-color: rgba(86, 172, 255, .25);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(73, 105, 255, .12), transparent 42%),
+    linear-gradient(110deg, rgba(20, 43, 75, .91), rgba(12, 25, 48, .94));
+}
+.telemetry-card {
+  border-color: rgba(103, 177, 255, .2);
+  background: linear-gradient(145deg, rgba(22, 47, 79, .91), rgba(10, 25, 48, .94));
+  box-shadow: 0 15px 40px rgba(0, 4, 18, .22), inset 0 1px rgba(255,255,255,.06);
+}
+.telemetry-card:hover {
+  border-color: rgba(82, 195, 255, .48);
+  box-shadow: 0 19px 44px rgba(0, 5, 22, .3), 0 0 24px rgba(30, 153, 255, .1);
+  transform: translateY(-2px);
+}
+.bluetooth-card {
+  border-color: rgba(74, 173, 255, .38);
+  background: linear-gradient(145deg, rgba(26, 62, 105, .94), rgba(12, 32, 64, .96));
+}
+.info-strip {
+  border-color: rgba(82, 170, 255, .23);
+  background: linear-gradient(100deg, rgba(16, 42, 75, .84), rgba(18, 28, 58, .82));
+}
+.feature-card, .device-card, .receiver-card {
+  border-color: rgba(103, 176, 255, .24);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(65, 119, 255, .15), transparent 52%),
+    linear-gradient(145deg, rgba(23, 49, 83, .91), rgba(10, 24, 47, .95));
+}
+.feature-card:hover, .device-card:hover, .receiver-card:hover {
+  border-color: rgba(87, 198, 255, .52);
+  box-shadow: 0 22px 48px rgba(0, 5, 24, .32), 0 0 26px rgba(25, 149, 255, .11);
+}
+.log-panel, .modal-card, .toast {
+  border-color: rgba(105, 179, 255, .25);
+}
+.status-badge.connected, .metric-live {
+  box-shadow: 0 0 18px rgba(51, 220, 170, .09);
+}
+@media (max-width: 780px) {
+  .main-content { padding: 25px 18px 34px; }
+}
