@@ -1946,3 +1946,5 @@ body {
 }
 .name-card input:focus { border-color: #668dff; box-shadow: 0 0 0 3px rgba(88, 126, 255, .17); }
 .name-card .button { width: 100%; justify-content: center; }
+
+.name-onboarding.hidden { display: none; }
