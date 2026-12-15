@@ -23,7 +23,7 @@ AirKeys makes the keyboard you already use available to another device. Start th
 | | |
 |---|---|
 | **Project** | AirKeys |
-| **Latest release** | [v1.2.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.2.0) |
+| **Latest release** | [v1.3.0](https://github.com/shahvihaan21/AirKeys/releases/tag/v1.2.0) |
 | **Platform** | Windows 10 (version 1703+) and Windows 11 |
 | **Runtime** | Python 3.10+ for source use; not required for the installer |
 | **Connection** | Bluetooth Low Energy (BLE), HID over GATT (HOGP) |
