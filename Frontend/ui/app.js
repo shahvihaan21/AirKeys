@@ -9,9 +9,6 @@
   }
   const postMethods = new Set(["start_service", "stop_service", "send_clipboard", "enable_phone_only_mode", "disable_phone_only_mode", "rename_device"]);
   async function api(name, payload = null) {
-    if (window.pywebview && window.pywebview.api) {
-      return await window.pywebview.api[name](...(payload ? [payload] : []));
-    }
     const response = await fetch("/api/" + name, {
       method: postMethods.has(name) ? "POST" : "GET",
       headers: { "Accept": "application/json", ...(payload ? { "Content-Type": "application/json" } : {}) },

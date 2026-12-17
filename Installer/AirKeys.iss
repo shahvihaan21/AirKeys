@@ -1,9 +1,8 @@
 #define MyAppName "AirKeys"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.0"
+  #define MyAppVersion "1.3.0"
 #endif
 #define MyAppPublisher "AirKeys Project"
-#define MyAppExeName "AirKeys.exe"
 [Setup]
 AppId={{A9A4C3E1-3C62-4B74-9F7B-6C5B0C4E7F21}
 AppName={#MyAppName}
