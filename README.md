@@ -289,21 +289,65 @@ flowchart TB
 
 ```text
 AirKeys/
+├── .github/
+│   ├── release.yml                  # Release configuration
+│   └── workflows/
+│       └── windows-build.yml        # Windows build and release workflow
 ├── Frontend/
-│   ├── ui/                  # Browser-based Control Center
-│   └── bridge.py            # Local HTTP server and API bridge
+│   ├── ui/
+│   │   ├── assets/
+│   │   │   └── airkeys-logo.webp
+│   │   ├── app.js                   # Control Center frontend logic
+│   │   ├── index.html               # Control Center page
+│   │   └── styles.css               # Control Center styling
+│   └── bridge.py                    # Local HTTP server and API bridge
 ├── Source Code/
-│   ├── app/platforms/       # Android and iPhone guidance profiles
-│   ├── src/                 # Keyboard capture, HID and BLE service
-│   ├── tests/               # Automated tests
-│   ├── scripts/             # Windows CLI shortcuts
-│   ├── cli.py               # CLI and service lifecycle
-│   ├── gui.py               # Source Control Center entry point
-│   └── build.ps1            # Windows packaging
-├── Installer/               # Inno Setup installer definition
-├── Standalone Application/ # Packaged application output
-├── docs/                    # Architecture, CLI, testing, contribution
-└── Start AirKeys Control Center.bat
+│   ├── app/
+│   │   ├── platforms/
+│   │   │   ├── android.py           # Android guidance profile
+│   │   │   └── ios.py               # iPhone guidance profile
+│   │   └── gui.py
+│   ├── scripts/
+│   │   ├── off.bat
+│   │   ├── on.bat
+│   │   ├── status.bat
+│   │   └── switch.bat               # Windows CLI shortcut scripts
+│   ├── src/
+│   │   ├── ble_hid_service.py       # BLE HID service and GATT handling
+│   │   ├── hid_report.py            # Keyboard mapping and HID reports
+│   │   ├── main.py                  # Keyboard capture and core orchestration
+│   │   └── windows_input_lock.py    # Windows keyboard input handling
+│   ├── tests/
+│   │   ├── test_ble_hid_service.py
+│   │   ├── test_bridge_device_manager.py
+│   │   ├── test_cli.py
+│   │   ├── test_hid_report.py
+│   │   └── test_platform_profiles.py
+│   ├── BUILDING.md                  # Build and packaging guide
+│   ├── build.ps1                    # Windows packaging script
+│   ├── cli.py                       # CLI and service lifecycle
+│   ├── gui.py                       # Source Control Center entry point
+│   ├── requirements-build.txt       # Build dependencies
+│   ├── requirements.txt             # Runtime dependencies
+│   └── setup.bat                    # Source environment setup
+├── Installer/
+│   └── AirKeys.iss                  # Inno Setup installer definition
+├── Standalone Application/          # Standalone launcher and utility scripts
+│   ├── AirKeys Status.bat
+│   ├── Check Bluetooth.bat
+│   ├── Start AirKeys.bat
+│   ├── Stop AirKeys.bat
+│   └── Switch AirKeys.bat
+├── docs/
+│   ├── assets/
+│   │   └── control-center-overview.webp
+│   ├── ARCHITECTURE.md
+│   ├── CLI.md
+│   ├── CONTRIBUTING.md
+│   ├── README.md                   # Documentation index
+│   └── TESTING.md
+├── .gitignore
+└── Start AirKeys Control Center.bat # Root Control Center launcher
 ```
 
 ### Documentation
