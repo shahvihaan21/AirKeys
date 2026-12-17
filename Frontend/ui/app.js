@@ -245,10 +245,9 @@
     } catch (error) { toast(error.message, true); }
   }
 
-  window.addEventListener("pywebviewready", init);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { if (!window.pywebview) init(); });
-  } else if (!window.pywebview) {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
     init();
   }
 })();

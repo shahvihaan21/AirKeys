@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import ipaddress
 import json
 import mimetypes
 import os
@@ -197,6 +198,36 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
         def log_message(self, format, *args):
             return
 
+        def _is_loopback_name(self, hostname):
+            if not hostname:
+                return False
+            if hostname.lower() == "localhost":
+                return True
+            try:
+                return ipaddress.ip_address(hostname).is_loopback
+            except ValueError:
+                return False
+
+        def _is_local_request(self, require_origin=False):
+            host_header = self.headers.get("Host", "")
+            try:
+                host = urlparse("//" + host_header)
+                if not self._is_loopback_name(host.hostname) or host.port != self.server.server_address[1]:
+                    return False
+            except ValueError:
+                return False
+            if require_origin:
+                origin_header = self.headers.get("Origin", "")
+                if not origin_header:
+                    return False
+                origin = urlparse(origin_header)
+                if (origin.scheme != "http" or origin.netloc.lower() != host_header.lower()
+                    or not self._is_loopback_name(origin.hostname)
+                    or origin.port != self.server.server_address[1]
+                    or self.headers.get("Sec-Fetch-Site", "").lower() == "cross-site"):
+                    return False
+            return True
+
         def _send_json(self, payload, status=HTTPStatus.OK):
             body = json.dumps(payload).encode("utf-8")
             self.send_response(status)
@@ -217,6 +248,9 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
                 self._send_json({"ok": False, "message": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
         def do_GET(self):
+            if not self._is_local_request():
+                self._send_json({"ok": False, "message": "AirKeys accepts requests only from its local Control Center."}, HTTPStatus.FORBIDDEN)
+                return
             path = urlparse(self.path).path
             if path.startswith("/api/"):
                 self._handle_api(get_routes)
@@ -238,10 +272,16 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
             self.wfile.write(data)
 
         def do_POST(self):
+            if not self._is_local_request(require_origin=True):
+                self._send_json({"ok": False, "message": "Blocked request: use the local AirKeys Control Center."}, HTTPStatus.FORBIDDEN)
+                return
             path = urlparse(self.path).path
             if path == "/api/rename_device":
                 try:
-                    length = min(int(self.headers.get("Content-Length", "0")), 8192)
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if length < 0 or length > 8192:
+                        self._send_json({"ok": False, "message": "Request body is too large."}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+                        return
                     payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
                     result = api.rename_device(payload.get("device_id"), payload.get("alias"))
                     self._send_json(result, HTTPStatus.OK if result.get("ok") else HTTPStatus.BAD_REQUEST)
@@ -257,7 +297,15 @@ def _make_handler(api: AirKeysAPI, ui_dir: Path):
 
 
 def create_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, ui_dir: Path | None = None) -> ThreadingHTTPServer:
-    """Create the Control Center HTTP server, falling back to an ephemeral port if needed."""
+    """Create a loopback-only Control Center server."""
+    try:
+        is_loopback = host.lower() == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        is_loopback = False
+    if not is_loopback:
+        raise ValueError("AirKeys Control Center must bind to a loopback address (127.0.0.1, ::1, or localhost).")
+    if not 0 <= port <= 65535:
+        raise ValueError("Port must be between 0 and 65535.")
     bundle_root = Path(getattr(sys, "_MEIPASS", _REPO_ROOT))
     resolved_ui = ui_dir or (bundle_root / "Frontend" / "ui")
     if not (resolved_ui / "index.html").is_file():
