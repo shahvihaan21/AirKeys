@@ -478,6 +478,60 @@ def _remove_pid():
             pass
 
 
+async def _shutdown_runtime(listener=None):
+    """Release runtime resources after normal shutdown or partial startup failure."""
+    global _keyboard_blocker, _is_phone_only_enabled, _is_forwarding_enabled
+
+    _is_phone_only_enabled = False
+    _is_forwarding_enabled = False
+
+    if listener is not None:
+        try:
+            listener.stop()
+        except Exception as exc:
+            log.warning(f"Could not stop keyboard listener cleanly: {exc}")
+
+    if _keyboard_blocker is not None:
+        try:
+            _keyboard_blocker.stop()
+        except Exception as exc:
+            log.warning(f"Could not stop Windows keyboard hook cleanly: {exc}")
+        finally:
+            _keyboard_blocker = None
+
+    if _ble_service is not None:
+        try:
+            with _report_lock:
+                _report_builder.release_all()
+        except Exception as exc:
+            log.warning(f"Could not release pending HID reports: {exc}")
+        try:
+            await _ble_service.ensure_keys_released(retries=3, delay=0.03)
+        except Exception as exc:
+            log.warning(f"Could not confirm BLE key release: {exc}")
+        try:
+            await _ble_service.stop()
+        except Exception as exc:
+            log.warning(f"Error during BLE shutdown: {exc}")
+
+    try:
+        _remove_pid()
+    except Exception as exc:
+        log.warning(f"Could not remove runtime PID/state files: {exc}")
+    try:
+        _release_instance_mutex()
+    except Exception as exc:
+        log.warning(f"Could not release AirKeys instance lock: {exc}")
+
+    for path in (STOP_FILE, LEGACY_STOP_FILE, CMD_FILE, LEGACY_CMD_FILE):
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except OSError as exc:
+            log.warning(f"Could not remove runtime command file {path}: {exc}")
+    log.info("AirKeys stopped; runtime cleanup completed.")
+
+
 async def _main():
     global _ble_service, _loop, _keyboard_blocker, _is_phone_only_enabled
     _loop = asyncio.get_running_loop()
@@ -485,6 +539,8 @@ async def _main():
     if not _acquire_instance_mutex():
         print("\n  ❌ Another AirKeys process is already running on this machine.\n")
         return 1
+
+    _exit_event.clear()
 
     # Callback when phone connects/subscribes
     def on_subscriber_change(has_sub: bool, subscriber_id=None):
@@ -504,12 +560,7 @@ async def _main():
         await _ble_service.start()
     except Exception as e:
         log.error(f"Failed to start BLE HID service: {e}")
-        try:
-            await _ble_service.stop()
-        except Exception:
-            pass
-        _remove_pid()
-        _release_instance_mutex()
+        await _shutdown_runtime()
         return 1
 
     # Do not claim the service is running until Bluetooth advertising is ready.
@@ -547,8 +598,7 @@ async def _main():
         log.error(f"Phone-only Mode unavailable; normal AirKeys operation will continue: {e}")
 
     # Start keyboard listener after the blocker so BLE capture runs first.
-    listener = kb.Listener(on_press=_on_key_press, on_release=_on_key_release)
-    listener.start()
+    listener = None
 
     # Graceful signal handler
     def _handle_signal(signum, frame):
@@ -556,12 +606,14 @@ async def _main():
         _exit_event.set()
 
     try:
-        signal.signal(signal.SIGINT, _handle_signal)
-        signal.signal(signal.SIGTERM, _handle_signal)
-    except Exception:
-        pass
+        listener = kb.Listener(on_press=_on_key_press, on_release=_on_key_release)
+        listener.start()
+        try:
+            signal.signal(signal.SIGINT, _handle_signal)
+            signal.signal(signal.SIGTERM, _handle_signal)
+        except Exception:
+            pass
 
-    try:
         while not _exit_event.is_set():
             if os.path.exists(STOP_FILE) or os.path.exists(LEGACY_STOP_FILE):
                 log.info("Stop sentinel detected from CLI — stopping service.")
@@ -603,34 +655,7 @@ async def _main():
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
-        # Restore local keyboard input before shutting down any capture hooks.
-        _is_phone_only_enabled = False
-        _is_forwarding_enabled = False
-        listener.stop()
-        if _keyboard_blocker:
-            try:
-                _keyboard_blocker.stop()
-            except Exception as e:
-                log.warning(f"Could not stop Windows keyboard hook cleanly: {e}")
-            _keyboard_blocker = None
-        if _ble_service:
-            try:
-                with _report_lock:
-                    _report_builder.release_all()
-                # Actively ensure all keys are released with retries to prevent stuck keys
-                await _ble_service.ensure_keys_released(retries=3, delay=0.03)
-                await _ble_service.stop()
-            except Exception as e:
-                log.warning(f"Error during BLE shutdown: {e}")
-        _remove_pid()
-        _release_instance_mutex()
-        for s_path in (STOP_FILE, LEGACY_STOP_FILE, CMD_FILE, LEGACY_CMD_FILE):
-            if os.path.exists(s_path):
-                try:
-                    os.remove(s_path)
-                except Exception:
-                    pass
-        log.info("AirKeys stopped successfully.")
+        await _shutdown_runtime(listener)
 
 
 if __name__ == "__main__":
