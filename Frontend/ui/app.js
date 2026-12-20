@@ -1,6 +1,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const state = { platform: localStorage.getItem("airkeys.receiver") || "", userName: localStorage.getItem("airkeys.userName") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false, devices: [] };
+  const state = { platform: localStorage.getItem("airkeys.receiver") || "", userName: localStorage.getItem("airkeys.userName") || "", profiles: {}, busy: false, page: "overview", toastTimer: null, phoneOnly: false, phoneOnlyBusy: false, refreshing: false, pollTimer: null, devices: [] };
   const pages = ["overview", "devices", "features", "activity"];
   const symbols = { onscreen: "⌨", clipboard: "▤", voice: "◉", emoji: "☺" };
   function toast(message, error = false) {
@@ -14,7 +14,12 @@
       headers: { "Accept": "application/json", ...(payload ? { "Content-Type": "application/json" } : {}) },
       body: payload ? JSON.stringify(payload) : undefined
     });
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("AirKeys returned an unreadable response. Refresh the Control Center and try again.");
+    }
     if (!response.ok) throw new Error(data.message || "Server request failed (" + response.status + ")");
     return data;
   }
@@ -48,13 +53,19 @@
     });
   }
   function setPage(page) {
+    if (!pages.includes(page)) return;
     state.page = page;
     pages.forEach(name => $("#" + name + "-page").classList.toggle("hidden", name !== page));
-    document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === page));
+    document.querySelectorAll(".nav-item").forEach(button => {
+      const active = button.dataset.page === page;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
     const labels = { overview: ["Welcome back, " + (state.userName || "there") + " 👋", "Your laptop keyboard, connected to another device."], devices: ["Device manager", "Monitor and rename phones connected to AirKeys simultaneously."], features: ["Features", "Platform-specific tools and practical guidance."], activity: ["Activity & diagnostics", "Live service logs and environment checks."] };
     $("#page-title").textContent = labels[page][0]; $("#page-subtitle").textContent = labels[page][1];
     if (page === "activity") loadLogs();
-    if (page === "overview" || page === "devices") refreshStatus();
+    if (page === "overview" || page === "devices") refreshStatus({ notify: false });
   }
   function chooseReceiver(platform) {
     state.platform = platform; localStorage.setItem("airkeys.receiver", platform);
@@ -68,7 +79,10 @@
     $("#receiver-picker").classList.remove("hidden");
     pages.forEach(name => $("#" + name + "-page").classList.add("hidden"));
     $("#page-title").textContent = "Choose your receiver"; $("#page-subtitle").textContent = "Select the device receiving keyboard input.";
-    document.querySelectorAll(".nav-item").forEach(button => button.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(button => {
+      button.classList.remove("active");
+      button.removeAttribute("aria-current");
+    });
   }
   function openModal(title, content) {
     $("#modal-title").textContent = title || "AirKeys help";
@@ -127,7 +141,9 @@
     }));
   }
 
-  async function refreshStatus() {
+  async function refreshStatus({ notify = true } = {}) {
+    if (state.refreshing) return;
+    state.refreshing = true;
     try {
       const status = await api("get_status");
       renderDevices(status.devices || []);
@@ -164,7 +180,7 @@
         phoneOnlyCard.dataset.enabled = String(state.phoneOnly);
         phoneOnlyButton.textContent = state.phoneOnly ? "Disable mode" : "Enable mode";
         phoneOnlyButton.className = "button " + (state.phoneOnly ? "primary" : "secondary");
-        phoneOnlyButton.disabled = state.busy || !status.running || !status.connected || !status.phone_only_supported || (!state.phoneOnly && !status.forwarding);
+        phoneOnlyButton.disabled = state.busy || state.phoneOnlyBusy || !status.running || !status.connected || !status.phone_only_supported || (!state.phoneOnly && !status.forwarding);
         $("#phone-only-status").textContent = state.phoneOnly ? "ON · PHONE ONLY" : "OFF";
         $("#phone-only-description").textContent = state.phoneOnly
           ? "Windows apps are not receiving your physical keystrokes. AirKeys is forwarding them to your connected phone."
@@ -176,7 +192,12 @@
           : "Emergency unlock: press F12. Disconnecting or stopping AirKeys restores laptop typing.";
       }
       $("#last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
-    } catch (error) { toast(error.message, true); }
+    } catch (error) {
+      $("#last-updated").textContent = "Status unavailable";
+      if (notify) toast(error.message, true);
+    } finally {
+      state.refreshing = false;
+    }
   }
   async function serviceAction(method, label) {
     if (state.busy) return;
@@ -190,6 +211,7 @@
   async function togglePhoneOnlyMode() {
     if (state.busy) return;
     const method = state.phoneOnly ? "disable_phone_only_mode" : "enable_phone_only_mode";
+    state.phoneOnlyBusy = true;
     const button = $("#phone-only-toggle");
     if (button) button.disabled = true;
     try {
@@ -198,7 +220,8 @@
     } catch (error) {
       toast(error.message, true);
     } finally {
-      await refreshStatus();
+      state.phoneOnlyBusy = false;
+      await refreshStatus({ notify: true });
     }
   }
   async function sendClipboard() {
@@ -224,7 +247,7 @@
   $("#start-button").addEventListener("click", () => serviceAction("start_service", "Starting service…"));
   $("#stop-button").addEventListener("click", () => serviceAction("stop_service", "Stopping service…"));
   $("#phone-only-toggle").addEventListener("click", togglePhoneOnlyMode);
-  $("#refresh-button").addEventListener("click", refreshStatus);
+  $("#refresh-button").addEventListener("click", () => refreshStatus({ notify: true }));
   $("#reload-logs").addEventListener("click", loadLogs);
   $("#check-environment").addEventListener("click", checkEnvironment);
   document.querySelectorAll("[data-close-modal]").forEach(button => button.addEventListener("click", closeModal));
@@ -240,8 +263,12 @@
       $("#receiver").disabled = false;
       if (state.platform && state.profiles[state.platform]) chooseReceiver(state.platform);
       else showPicker();
-      await refreshStatus();
-      setInterval(() => { if ((state.page === "overview" || state.page === "devices") && !state.busy) refreshStatus(); }, 1800);
+      await refreshStatus({ notify: true });
+      state.pollTimer = setInterval(() => {
+        if ((state.page === "overview" || state.page === "devices") && !state.busy && !state.phoneOnlyBusy) {
+          refreshStatus({ notify: false });
+        }
+      }, 5000);
     } catch (error) { toast(error.message, true); }
   }
 

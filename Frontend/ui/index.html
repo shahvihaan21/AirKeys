@@ -14,7 +14,7 @@
       <aside class="sidebar">
         <a class="brand" href="#"><span class="brand-mark brand-logo"><img src="assets/airkeys-logo.webp?v=3" alt="AirKeys logo"></span><span><strong>AirKeys</strong><small>CONTROL CENTER</small></span></a>
         <div class="side-label"> VIHAAN'S WORKSPACE</div>
-        <nav class="navigation"><button class="nav-item active" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span> Overview</button><button class="nav-item" data-page="devices"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="15" rx="2"/><path d="M8 21h8M12 18v3M7 7h10v7H7z"/></svg></span> Devices</button><button class="nav-item" data-page="features"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 6.3L21 11l-6.8 2.7L12 20l-2.2-6.3L3 11l6.8-2.7z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span> Features</button><button class="nav-item" data-page="activity"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l3-8 5 16 3-8h4"/></svg></span> Activity</button></nav>
+        <nav class="navigation" aria-label="Main navigation"><button class="nav-item active" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span> Overview</button><button class="nav-item" data-page="devices"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="15" rx="2"/><path d="M8 21h8M12 18v3M7 7h10v7H7z"/></svg></span> Devices</button><button class="nav-item" data-page="features"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.2 6.3L21 11l-6.8 2.7L12 20l-2.2-6.3L3 11l6.8-2.7z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span> Features</button><button class="nav-item" data-page="activity"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l3-8 5 16 3-8h4"/></svg></span> Activity</button></nav>
         <div class="side-divider"></div>
         <label class="side-label" for="receiver">RECEIVER DEVICE</label>
         <select id="receiver" class="receiver-select" disabled>
@@ -29,10 +29,10 @@
         <header class="topbar">
           <div>
             <div class="eyebrow">WIRELESS KEYBOARD SYSTEM</div>
-            <h1 id="page-title">Welcome back, Vihaan <span class="greeting-wave" aria-hidden="true">👋</span></h1>
+            <h1 id="page-title">Welcome to AirKeys</h1>
             <p id="page-subtitle">Your laptop keyboard, connected to another device.</p>
           </div>
-          <div class="top-actions"><span class="system-pill"><i class="live-dot"></i> LOCAL SESSION</span><button class="icon-button" id="refresh-button" title="Refresh status">↻</button></div>
+          <div class="top-actions"><span class="system-pill"><i class="live-dot"></i> LOCAL SESSION</span><button class="icon-button" id="refresh-button" type="button" title="Refresh status" aria-label="Refresh status">↻</button></div>
         </header>
         <section id="receiver-picker" class="picker hidden">
           <div class="eyebrow">GET STARTED</div>
@@ -56,7 +56,7 @@
                     <div class="eyebrow">AIRKEYS SERVICE</div>
                     <h2 id="service-heading">Checking service…</h2>
                   </div>
-                  <span id="service-badge" class="status-badge checking"><i></i> CHECKING</span>
+                  <span id="service-badge" class="status-badge checking" role="status" aria-live="polite"><i></i> CHECKING</span>
                 </div>
                 <p id="service-description" class="hero-description">Reading local service state.</p>
                 <div class="hero-actions">
@@ -217,7 +217,7 @@
         <button class="button primary" type="submit">Continue <span>→</span></button>
       </form>
     </div>
-    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-backdrop" data-close-modal></div>
       <div class="modal-card panel"><button class="modal-close" data-close-modal>×</button>
         <div class="eyebrow">AIRKEYS GUIDE</div>
@@ -225,6 +225,6 @@
         <p id="modal-content"></p><button class="button primary" data-close-modal>Got it</button>
       </div>
     </div>
-    <div id="toast" class="toast" role="status"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   </body>
 </html>

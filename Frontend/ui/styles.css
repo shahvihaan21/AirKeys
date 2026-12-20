@@ -1948,3 +1948,88 @@ body {
 .name-card .button { width: 100%; justify-content: center; }
 
 .name-onboarding.hidden { display: none; }
+
+
+/* Interaction, accessibility and responsive navigation refinements */
+:where(button, a, select, input):focus-visible {
+  outline: 2px solid #69ddff;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+.nav-item[aria-current="page"] {
+  color: #fff;
+}
+.toast {
+  max-width: min(440px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+}
+#last-updated {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 780px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    width: 100%;
+  }
+  .navigation {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 7px;
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 2px 1px 5px;
+  }
+  .navigation::-webkit-scrollbar { display: none; }
+  .nav-item {
+    flex: 1 0 auto;
+    justify-content: center;
+    white-space: nowrap;
+    min-width: max-content;
+    padding-inline: 13px;
+  }
+  .main-content {
+    min-width: 0;
+  }
+  .topbar {
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .top-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 480px) {
+  .hero-card.panel,
+  .phone-only-card.panel,
+  .panel {
+    border-radius: 17px;
+  }
+  .hero-actions {
+    flex-wrap: wrap;
+  }
+  .hero-actions .button {
+    flex: 1 1 145px;
+  }
+  .device-card,
+  .feature-card {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
